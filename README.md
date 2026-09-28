@@ -2,18 +2,20 @@
 
 ## 1. Công nghệ sử dụng
 
-  Phần              Công nghệ
-  ----------------- ------------------------------------------
-  Frontend          React, Vite, TypeScript
-  UI / CSS          Tailwind CSS
-  Routing           React Router
-  Backend           Node.js v24.21.0, Express.js, TypeScript
-  Database          Supabase PostgreSQL
-  Authentication    Supabase Auth
-  Storage           Supabase Storage
-  Linter            ESLint
-  Package Manager   npm
-  Version Control   Git, GitHub
+## 1. Công nghệ sử dụng
+
+| Phần | Công nghệ |
+|---|---|
+| Frontend | React, Vite, TypeScript |
+| UI / CSS | Tailwind CSS |
+| Routing | React Router |
+| Backend | Node.js v24.21.0, Express.js, TypeScript |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth |
+| Storage | Supabase Storage |
+| Linter | ESLint |
+| Package Manager | npm |
+| Version Control | Git, GitHub |
 
 ## 2. Cấu trúc thư mục
 
