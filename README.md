@@ -2,8 +2,6 @@
 
 ## 1. Công nghệ sử dụng
 
-## 1. Công nghệ sử dụng
-
 | Phần | Công nghệ |
 |---|---|
 | Frontend | React, Vite, TypeScript |
