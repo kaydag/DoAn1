@@ -43,7 +43,7 @@ export default function Login() {
           required
         />
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="w-full rounded bg-blue-600 py-2 font-medium text-white hover:bg-blue-700">
+        <button className="w-full rounded bg-blue-600 py-2 font-medium text-white hover:bg-green-600">
           {mode === 'login' ? 'Đăng nhập' : 'Đăng ký'}
         </button>
         <button
