@@ -2,12 +2,17 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
+import { useLocation } from 'react-router-dom'
 
 export default function Login() {
   const { session } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+
+  const location = useLocation()
+  const [mode, setMode] = useState<'login' | 'signup'>(
+  location.pathname === '/register' ? 'signup' : 'login'
+  )
   const [error, setError] = useState<string | null>(null)
 
   if (session) return <Navigate to="/" replace />
@@ -56,4 +61,5 @@ export default function Login() {
       </form>
     </div>
   )
+          //const [thing, setThing] = useState(initialValue)
 }
