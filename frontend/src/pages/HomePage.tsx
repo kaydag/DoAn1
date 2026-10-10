@@ -1,236 +1,339 @@
+import "./HomePage.css";
+
 export default function HomePage() {
   return (
     <div style={styles.page}>
-      {/* Header / Navbar */}
-      <header style={styles.header}>
-        <h1 style={styles.logo}>🌱 Green Habit</h1>
+      {/* Header */}
+      <header style={styles.header} className="animate-in">
+        <h1 style={styles.logo}>
+          <span style={styles.logoIcon}>🌱</span>
+          Green Habit
+        </h1>
 
         <nav style={styles.nav}>
-          <a href="/login" style={styles.login}>
+          <span style={styles.tagline}>
+            Small steps. Real change.
+          </span>
+          <a href="/login" style={styles.login} className="secondary-button">
             Log in
-          </a>
-
-          <a href="/register" style={styles.register}>
-            Create account
           </a>
         </nav>
       </header>
 
-      {/* Hero */}
       <main>
+        {/* Hero section */}
         <section style={styles.hero}>
-          <div style={styles.heroContent}>
-            <p style={styles.eyebrow}>LEARN • ACT • GROW</p>
+          <div style={styles.heroContent} className="animate-in delay-1">
+            <p style={styles.eyebrow}>
+              A greener life starts with a little learning
+            </p>
 
             <h2 style={styles.title}>
-              Learn. Act.
+              Small habits.
               <br />
-              Live greener.
+              A better planet.
             </h2>
 
             <p style={styles.description}>
-              Discover sustainable living through interactive lessons,
-              quizzes, and activities designed to help you make greener
-              choices every day.
+              Learn sustainable living, one simple step at a time.
+              Build your knowledge, try everyday actions, and see
+              your progress grow.
             </p>
 
-            <a href="/register" style={styles.button}>
-              Start learning →
-            </a>
+            <div style={styles.buttons}>
+              <a href="/register" style={styles.register} className="register">
+                Create account&nbsp; →
+              </a>
+              <a href="/login" style={styles.secondaryButton} className="secondary-button">
+                Log in
+              </a>
+            </div>
+
+            <p style={styles.note}>
+              Free to learn. Just 5–10 minutes a day.
+            </p>
           </div>
 
-          <div style={styles.visual}>
-            <div style={styles.circle}>🌱</div>
-            <div style={styles.leaf}>🌿</div>
-            <div style={styles.tree}>🌳</div>
+          {/* Hero illustration */}
+          <div style={styles.visual} className="animate-in delay-1">
+            <img
+              src="/public/green-habit-hero.png"
+              alt="Sustainable living in a green neighborhood"
+              style={styles.heroImage}
+            />
           </div>
         </section>
 
-        {/* Features */}
-        <section style={styles.features}>
+        {/* Feature cards */}
+        <section style={styles.features} className="animate-in delay-2">
+          <div style={styles.feature}>
+            <div style={styles.icon}>📖</div>
+            <div>
+              <h3 style={styles.featureTitle}>
+                Learn a little
+              </h3>
+              <p style={styles.featureText}>
+                Friendly lessons on six everyday topics.
+              </p>
+            </div>
+          </div>
+
           <div style={styles.feature}>
             <div style={styles.icon}>🌱</div>
-            <h3>Learn</h3>
-            <p>
-              Explore lessons about sustainability and green consumption.
-            </p>
+            <div>
+              <h3 style={styles.featureTitle}>
+                Make it a habit
+              </h3>
+              <p style={styles.featureText}>
+                Put your learning into real-world action.
+              </p>
+            </div>
           </div>
 
           <div style={styles.feature}>
-            <div style={styles.icon}>🧠</div>
-            <h3>Test your knowledge</h3>
-            <p>
-              Learn through quizzes and interactive activities.
-            </p>
-          </div>
-
-          <div style={styles.feature}>
-            <div style={styles.icon}>🌍</div>
-            <h3>Make an impact</h3>
-            <p>
-              Track your progress and your everyday green actions.
-            </p>
+            <div style={styles.icon}>📊</div>
+            <div>
+              <h3 style={styles.featureTitle}>
+                See yourself grow
+              </h3>
+              <p style={styles.featureText}>
+                Earn points and celebrate your progress.
+              </p>
+            </div>
           </div>
         </section>
       </main>
 
       {/* Footer */}
       <footer style={styles.footer}>
-        <p>© 2026 Green Habit</p>
+        <span>© 2026 Green Habit</span>
+        <nav style={styles.footerLinks}>
+          <a href="/privacy" style={styles.footerLink}>Privacy</a>
+          <span>·</span>
+          <a href="/terms" style={styles.footerLink}>Terms</a>
+          <span>·</span>
+          <span>Learning for a lighter footprint</span>
+        </nav>
       </footer>
     </div>
-  )
+  );
 }
+
+const GREEN = "#3B7D4F";
 
 const styles = {
   page: {
-    minHeight: '100vh',
-    background: '#f4f8f1',
-    color: '#243024',
-    fontFamily: 'Arial, sans-serif',
+    minHeight: "100vh",
+    background: "#F7F7F0",
+    color: GREEN,
+    fontFamily: "Arial, sans-serif",
+    boxSizing: "border-box" as const,
   },
 
   header: {
-    height: '72px',
-    padding: '0 8%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    background: '#ffffff',
-    borderBottom: '1px solid #e1e8dd',
+    minHeight: "96px",
+    padding: "0 5%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "20px",
   },
 
   logo: {
     margin: 0,
-    fontSize: '24px',
+    display: "flex",
+    alignItems: "center",
+    gap: "10px",
+    fontSize: "22px",
+    color: GREEN,
+  },
+
+  logoIcon: {
+    background: GREEN,
+    color: "#FFFFFF",
+    borderRadius: "9px",
+    padding: "7px",
+    fontSize: "23px",
   },
 
   nav: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '24px',
+    display: "flex",
+    alignItems: "center",
+    gap: "24px",
+  },
+
+  tagline: {
+    fontSize: "13px",
+    color: "#788579",
   },
 
   login: {
-    textDecoration: 'none',
-    color: '#315c3b',
-    fontWeight: '600',
-  },
-
-  register: {
-    textDecoration: 'none',
-    color: '#ffffff',
-    background: '#3B7D4F',
-    padding: '11px 20px',
-    borderRadius: '10px',
-    fontWeight: '600',
+    textDecoration: "none",
+    color: GREEN,
+    background: "#FFFFFF",
+    border: "1px solid #DDE4D9",
+    padding: "14px 20px",
+    borderRadius: "9px",
+    fontWeight: "600",
   },
 
   hero: {
-    minHeight: '520px',
-    padding: '60px 8%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '50px',
+    padding: "72px 6.25% 64px",
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+    alignItems: "center",
+    gap: "7%",
   },
 
   heroContent: {
-    maxWidth: '600px',
+    maxWidth: "510px",
   },
 
   eyebrow: {
-    color: '#4f8a5b',
-    fontWeight: '700',
-    letterSpacing: '2px',
-    fontSize: '13px',
+    display: "inline-block",
+    background: "#E9F0E4",
+    color: GREEN,
+    padding: "7px 12px",
+    borderRadius: "20px",
+    fontSize: "12px",
+    fontWeight: "600",
+    margin: "0 0 24px",
   },
 
   title: {
-    fontSize: '64px',
-    lineHeight: '1.05',
-    margin: '15px 0 25px',
+    fontSize: "clamp(36px, 4.5vw, 58px)",
+    lineHeight: "1.04",
+    letterSpacing: "-1.5px",
+    color: GREEN,
+    margin: "0 0 26px",
   },
 
   description: {
-    fontSize: '18px',
-    lineHeight: '1.7',
-    color: '#5c665c',
-    marginBottom: '32px',
+    fontSize: "18px",
+    lineHeight: "1.65",
+    color: "#788579",
+    margin: "0 0 24px",
   },
 
-  button: {
-    display: 'inline-block',
-    textDecoration: 'none',
-    background: '#3B7D4F',
-    color: '#ffffff',
-    padding: '15px 26px',
-    borderRadius: '12px',
-    fontWeight: '700',
-    fontSize: '16px',
+  buttons: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap" as const,
+    gap: "12px",
+  },
+
+  register: {
+    display: "inline-block",
+    textDecoration: "none",
+    background: GREEN,
+    color: "#FFFFFF",
+    padding: "15px 20px",
+    borderRadius: "9px",
+    fontWeight: "600",
+    fontSize: "14px",
+  },
+
+  secondaryButton: {
+    display: "inline-block",
+    textDecoration: "none",
+    color: GREEN,
+    background: "#FFFFFF",
+    border: "1px solid #DDE4D9",
+    padding: "14px 20px",
+    borderRadius: "9px",
+    fontWeight: "600",
+    fontSize: "14px",
+  },
+
+  note: {
+    fontSize: "13px",
+    color: "#788579",
+    marginTop: "24px",
   },
 
   visual: {
-    width: '360px',
-    height: '360px',
-    borderRadius: '50%',
-    background: '#dcebd5',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    fontSize: '120px',
+    minWidth: 0,
+    width: "100%",
+    aspectRatio: "1.43",
+    borderRadius: "17px",
+    background: "#F4EDD9",
+    padding: "5%",
+    boxSizing: "border-box" as const,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
-  circle: {
-    position: 'absolute',
-  },
-
-  leaf: {
-    position: 'absolute',
-    top: '35px',
-    right: '45px',
-    fontSize: '55px',
-  },
-
-  tree: {
-    position: 'absolute',
-    bottom: '30px',
-    left: '45px',
-    fontSize: '65px',
+  heroImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover" as const,
+    display: "block",
   },
 
   features: {
-    padding: '60px 8%',
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, 1fr)',
-    gap: '25px',
-    background: '#ffffff',
+    padding: "16px 6.25% 40px",
+    display: "grid",
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+    gap: "24px",
   },
 
   feature: {
-    padding: '30px',
-    borderRadius: '16px',
-    background: '#f4f8f1',
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+    padding: "24px",
+    borderRadius: "17px",
+    background: "#FFFFFF",
+    border: "1px solid #DDE4D9",
+    minWidth: 0,
   },
 
   icon: {
-    fontSize: '32px',
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "44px",
+    height: "44px",
+    borderRadius: "13px",
+    background: "#E6EFEB",
+    fontSize: "23px",
   },
 
   featureTitle: {
-    fontSize: '20px',
+    color: GREEN,
+    fontSize: "16px",
+    margin: "0 0 8px",
   },
 
   featureText: {
-    color: '#667066',
-    lineHeight: '1.6',
+    color: "#788579",
+    fontSize: "13px",
+    lineHeight: "1.5",
+    margin: 0,
   },
 
   footer: {
-    textAlign: 'center',
-    padding: '25px',
-    color: '#788078',
-    background: '#ffffff',
+    padding: "20px 6.25% 32px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap" as const,
+    gap: "16px",
+    color: "#788579",
+    fontSize: "12px",
   },
-} as const
+
+  footerLinks: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap" as const,
+    gap: "14px",
+  },
+
+  footerLink: {
+    textDecoration: "none",
+    color: "#788579",
+  },
+} as const;
