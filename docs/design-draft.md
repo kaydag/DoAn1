@@ -45,10 +45,37 @@ Một bài học thuộc một chủ đề.
 - `title`
 - `description`
 - `content` hoặc `contentUrl`
-- `order`
+- `order` — thứ tự/vị trí hiển thị gợi ý trên bản đồ học tập; không tự quyết định điều kiện mở khóa
 - `status`
 
 Nội dung có thể là văn bản hoặc liên kết đến video/tài liệu; nên thống nhất cách lưu trước khi code.
+
+#### `LessonPrerequisite`
+Quy định bài học nào phải hoàn thành trước khi người dùng được mở một bài học khác. Thực thể này giúp tạo đường học dạng cây/nhánh mà không cần cố định thứ tự bài học trong code.
+
+- `id` (hoặc dùng khóa ghép gồm hai trường bên dưới)
+- `lockedLessonId` — ID của bài học đang bị khóa cho đến khi thỏa điều kiện
+- `requiredLessonId` — ID của bài học cần hoàn thành trước
+
+Mỗi bản ghi biểu diễn **một điều kiện tiên quyết**. Ví dụ, nếu Lesson 3 chỉ được mở sau khi hoàn thành cả Lesson 2A và Lesson 2B, hãy tạo hai bản ghi:
+
+| `lockedLessonId` | `requiredLessonId` |
+|---|---|
+| Lesson 3 | Lesson 2A |
+| Lesson 3 | Lesson 2B |
+
+Trong quy tắc đơn giản này, nhiều bản ghi cho cùng một `lockedLessonId` nghĩa là người dùng phải hoàn thành **tất cả** các bài học được liệt kê (`AND`). Nếu nhóm muốn cho phép mở khóa khi hoàn thành *một trong nhiều* bài học (`OR`), cần bổ sung quy tắc/nhóm điều kiện riêng; chưa cần làm phức tạp mô hình nếu dự án không có yêu cầu đó.
+
+Nếu một bài học không có bản ghi `LessonPrerequisite`, có thể xem nó là bài học không có điều kiện tiên quyết (ví dụ bài đầu tiên của một nhánh). Cần thống nhất quy tắc này và kiểm tra điều kiện mở khóa ở backend, không chỉ ẩn bài học trên giao diện.
+
+##### Quy tắc khi Admin chỉnh sửa lộ trình học
+
+- Admin có thể thêm bài học mới và thay đổi các quan hệ tiên quyết giữa các bài học.
+- Việc thay đổi quan hệ tiên quyết không làm mất trạng thái hoàn thành mà người dùng đã đạt được trước đó.
+- Khi xác định trạng thái bài học, hệ thống ưu tiên giữ nguyên trạng thái `COMPLETED` đã được ghi nhận. Với các bài học chưa hoàn thành, hệ thống kiểm tra các điều kiện tiên quyết hiện tại để xác định bài học được mở khóa hay vẫn bị khóa.
+- Người dùng có thể hoàn thành các bài học mới được thêm vào lộ trình mà không bắt buộc phải học lại những bài đã hoàn thành trước đó.
+
+**Ví dụ:** Người dùng đã hoàn thành Lesson 1, Lesson 2 và Lesson 3. Sau đó, Admin thêm Lesson 4 vào giữa Lesson 2 và Lesson 3, đồng thời đặt Lesson 4 làm điều kiện tiên quyết của Lesson 3. Lesson 3 vẫn giữ trạng thái `COMPLETED` đối với người dùng này; Lesson 4 có thể được học riêng nếu người dùng muốn.
 
 #### `LearningProgress`
 Ghi nhận tiến độ học tập của một người dùng đối với một bài học.
@@ -181,6 +208,7 @@ Nếu hệ thống lưu lịch sử quét, có thể cần thực thể ghi nh�
 ## 3. Quan hệ chính
 
 - Một `Topic` có nhiều `Lesson`.
+- Một `Lesson` có thể có nhiều điều kiện tiên quyết thông qua `LessonPrerequisite`; mỗi bản ghi liên kết một bài học bị khóa (`lockedLessonId`) với một bài học cần hoàn thành trước (`requiredLessonId`). Một bài học cũng có thể là điều kiện tiên quyết cho nhiều bài học khác.
 - Một `User` có nhiều `LearningProgress`; mỗi `LearningProgress` gắn với một `Lesson`.
 - Một `Topic` hoặc `Lesson` có thể liên kết với nhiều `Quiz` (tùy quy tắc nhóm chọn).
 - Một `Quiz` có nhiều `Question`.
@@ -203,6 +231,9 @@ Nếu hệ thống lưu lịch sử quét, có thể cần thực thể ghi nh�
 ```text
 User
  ├── LearningProgress ── Lesson ── Topic
+ │                         ↑  ↓
+ │                 LessonPrerequisite
+ │                 (lockedLessonId ↔ requiredLessonId)
  ├── QuizAttempt ── Quiz ── Question ── AnswerOption
  │       └── QuizResponse ─────────────┘
  ├── GreenActionLog ── GreenAction
@@ -217,6 +248,7 @@ Sơ đồ trên chỉ tóm tắt các liên kết chính; cần vẽ lại bằn
 ## 6. Các quyết định nhóm cần chốt
 
 - [ ] Nội dung bài học lưu trực tiếp trong database hay lưu URL đến nội dung/video?
+- [ ] Nhiều điều kiện tiên quyết cho một bài học có yêu cầu hoàn thành tất cả bài trước đó (`AND`) không? (Bản nháp hiện đề xuất `AND`.)
 - [ ] Quiz chỉ có câu hỏi trắc nghiệm một lựa chọn hay có nhiều dạng câu hỏi?
 - [ ] Có cần lưu từng câu trả lời hay chỉ cần lưu điểm tổng?
 - [ ] Hành động xanh có giới hạn số lần ghi nhận theo ngày không?
