@@ -66,16 +66,16 @@ Mỗi bản ghi biểu diễn **một điều kiện tiên quyết**. Ví dụ, 
 
 Trong quy tắc đơn giản này, nhiều bản ghi cho cùng một `lockedLessonId` nghĩa là người dùng phải hoàn thành **tất cả** các bài học được liệt kê (`AND`). Nếu nhóm muốn cho phép mở khóa khi hoàn thành *một trong nhiều* bài học (`OR`), cần bổ sung quy tắc/nhóm điều kiện riêng; chưa cần làm phức tạp mô hình nếu dự án không có yêu cầu đó.
 
-Nếu một bài học không có bản ghi `LessonPrerequisite`, có thể xem nó là bài học không có điều kiện tiên quyết (ví dụ bài đầu tiên của một nhánh). Cần thống nhất quy tắc này và kiểm tra điều kiện mở khóa ở backend, không chỉ ẩn bài học trên giao diện.
+**Quy tắc cấu trúc cây trong cùng một chủ đề:** mỗi cây học tập có một nút gốc (root) không có bài tiên quyết. Mọi nút còn lại phải có ít nhất một bài tiên quyết trong cùng chủ đề, để người học đi từ nút gốc qua các bước của nhánh thay vì nhảy cóc. Các nhánh có thể tách ra; người học không cần hoàn thành một nhánh không liên quan, trừ khi bài đang học khai báo bài đó là điều kiện tiên quyết. Nếu một bài có nhiều điều kiện tiên quyết, theo quy tắc hiện tại người học phải hoàn thành tất cả (`AND`).
 
-##### Quy tắc khi Admin chỉnh sửa lộ trình học
+Cần phân biệt hai việc:
 
-- Admin có thể thêm bài học mới và thay đổi các quan hệ tiên quyết giữa các bài học.
-- Việc thay đổi quan hệ tiên quyết không làm mất trạng thái hoàn thành mà người dùng đã đạt được trước đó.
-- Khi xác định trạng thái bài học, hệ thống ưu tiên giữ nguyên trạng thái `COMPLETED` đã được ghi nhận. Với các bài học chưa hoàn thành, hệ thống kiểm tra các điều kiện tiên quyết hiện tại để xác định bài học được mở khóa hay vẫn bị khóa.
-- Người dùng có thể hoàn thành các bài học mới được thêm vào lộ trình mà không bắt buộc phải học lại những bài đã hoàn thành trước đó.
+1. **Tính bố cục cây:** frontend chỉ dùng các quan hệ tiên quyết giữa những bài thuộc cùng chủ đề để tự tính vị trí hiển thị của các node. Quan hệ này tạo cấu trúc nhánh; frontend tự bố trí các node theo chiều ngang từ trước đến sau và xếp các nhánh theo chiều dọc. Trong phiên bản đầu, chưa cần lưu tọa độ `x/y` thủ công cho từng bài. Trường `order` chỉ có thể dùng làm gợi ý thứ tự hiển thị trong danh sách, không quyết định điều kiện mở khóa.
+2. **Kiểm tra mở khóa:** hệ thống kiểm tra toàn bộ điều kiện tiên quyết của bài học, kể cả điều kiện trỏ đến bài ở **chủ đề khác**. Bài tiên quyết ở chủ đề khác vẫn có thể khóa bài hiện tại, nhưng không được đưa thành node trong cây trực quan của chủ đề hiện tại. Backend phải kiểm tra quyền bắt đầu bài học; frontend cũng hiển thị trạng thái khóa/mở và lý do, nhưng không được là nơi duy nhất thực thi quy tắc.
 
-**Ví dụ:** Người dùng đã hoàn thành Lesson 1, Lesson 2 và Lesson 3. Sau đó, Admin thêm Lesson 4 vào giữa Lesson 2 và Lesson 3, đồng thời đặt Lesson 4 làm điều kiện tiên quyết của Lesson 3. Lesson 3 vẫn giữ trạng thái `COMPLETED` đối với người dùng này; Lesson 4 có thể được học riêng nếu người dùng muốn.
+Các quan hệ tiên quyết nên tạo thành đồ thị có hướng không chu trình (DAG). Khi quản trị viên sửa đường học, hệ thống cần ngăn việc tạo chu trình (ví dụ A cần B, trong khi B lại cần A), vì điều đó có thể khiến người học không thể mở khóa các bài.
+
+**Bảo toàn tiến độ khi chỉnh sửa đường học:** nếu quản trị viên thêm bài mới vào giữa một đường học hoặc thay đổi quan hệ tiên quyết, tiến độ đã hoàn thành của người dùng vẫn được giữ nguyên. Ví dụ, người dùng đã hoàn thành Lesson 1, 2 và 3; sau đó quản trị viên thêm Lesson 4 vào giữa Lesson 2 và Lesson 3, rồi cập nhật điều kiện của Lesson 3 để yêu cầu Lesson 4. Lesson 3 vẫn giữ trạng thái `COMPLETED` đối với người dùng đó; hệ thống không bắt họ học lại hoặc tự động xóa tiến độ cũ. Bài mới được mở khóa dựa trên các điều kiện tiên quyết hiện tại của chính nó. Quy tắc này bảo toàn tiến độ hiện có, nhưng không có nghĩa mọi bài mới tự động được xem là đã hoàn thành.
 
 #### `LearningProgress`
 Ghi nhận tiến độ học tập của một người dùng đối với một bài học.
@@ -248,7 +248,12 @@ Sơ đồ trên chỉ tóm tắt các liên kết chính; cần vẽ lại bằn
 ## 6. Các quyết định nhóm cần chốt
 
 - [ ] Nội dung bài học lưu trực tiếp trong database hay lưu URL đến nội dung/video?
-- [ ] Nhiều điều kiện tiên quyết cho một bài học có yêu cầu hoàn thành tất cả bài trước đó (`AND`) không? (Bản nháp hiện đề xuất `AND`.)
+- [x] Quy tắc nhiều điều kiện tiên quyết: phải hoàn thành tất cả các bài được liệt kê (`AND`) trong bản thiết kế hiện tại.
+- [x] Bố cục cây: mỗi chủ đề có cây riêng; frontend tự tính vị trí node từ các quan hệ tiên quyết trong cùng chủ đề, chưa lưu tọa độ thủ công.
+- [x] Mở khóa: kiểm tra điều kiện tiên quyết riêng với việc tính bố cục; điều kiện từ chủ đề khác vẫn có hiệu lực mở khóa.
+- [x] Tiến độ sau khi quản trị viên sửa cây: giữ nguyên trạng thái hoàn thành đã ghi nhận; không bắt học lại các bài cũ.
+- [ ] Có cho phép một chủ đề có nhiều nút gốc không? Bản thiết kế hiện đề xuất một nút gốc cho mỗi cây/chủ đề.
+- [ ] Cách hiển thị hoặc xử lý nếu quản trị viên tạo quan hệ tiên quyết gây chu trình (đề xuất: chặn lưu).
 - [ ] Quiz chỉ có câu hỏi trắc nghiệm một lựa chọn hay có nhiều dạng câu hỏi?
 - [ ] Có cần lưu từng câu trả lời hay chỉ cần lưu điểm tổng?
 - [ ] Hành động xanh có giới hạn số lần ghi nhận theo ngày không?
@@ -261,5 +266,6 @@ Sơ đồ trên chỉ tóm tắt các liên kết chính; cần vẽ lại bằn
 1. Cả hai thành viên đọc và chỉnh danh sách thực thể.
 2. Thống nhất các chức năng thật sự sẽ triển khai trong phiên bản đầu.
 3. Vẽ ERD cho cấu trúc dữ liệu; vẽ UML Class Diagram nếu môn học yêu cầu mô hình lớp hướng đối tượng.
-4. Đối chiếu sơ đồ với use case trong Chương 3 để tránh thiết kế các chức năng nhóm không làm.
-5. Sau khi thống nhất, cập nhật Chương 4 của báo cáo. Tài liệu này là ghi chú làm việc, không thay thế nội dung báo cáo chính thức.
+4. Vẽ thử một cây chủ đề có nhánh và một ví dụ có tiên quyết chéo chủ đề để kiểm tra hai quy tắc bố cục/mở khóa có tách biệt rõ không.
+5. Đối chiếu sơ đồ với use case trong Chương 3 để tránh thiết kế các chức năng nhóm không làm.
+6. Sau khi thống nhất, cập nhật Chương 4 của báo cáo. Tài liệu này là ghi chú làm việc, không thay thế nội dung báo cáo chính thức.
