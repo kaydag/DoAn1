@@ -65,9 +65,13 @@ export default function HomePage() {
         </section>
 
         {/* Feature cards */}
-        <section style={styles.features} className="animate-in delay-2">
-          <div style={styles.feature}>
-            <div style={styles.icon}>📖</div>
+        <section style={styles.features2} className="animate-in delay-2">
+          <div style={styles.feature} className="animate-in delay-1">
+            <img
+            src="/public/green-habit-hero.png"
+            alt="Sustainable living in a green neighborhood"
+            style={styles.icon}
+            />
             <div>
               <h3 style={styles.featureTitle}>
                 Learn a little
@@ -78,8 +82,12 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div style={styles.feature}>
-            <div style={styles.icon}>🌱</div>
+          <div style={styles.feature} className="animate-in delay-2">
+            <img
+            src="/public/green-habit-hero.png"
+            alt="Sustainable living in a green neighborhood"
+            style={styles.icon}
+            />
             <div>
               <h3 style={styles.featureTitle}>
                 Make it a habit
@@ -90,8 +98,12 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div style={styles.feature}>
-            <div style={styles.icon}>📊</div>
+          <div style={styles.feature} className="animate-in delay-3">
+            <img
+            src="/public/green-habit-hero.png"
+            alt="Sustainable living in a green neighborhood"
+            style={styles.icon}
+            />
             <div>
               <h3 style={styles.featureTitle}>
                 See yourself grow
@@ -271,10 +283,18 @@ const styles = {
     display: "block",
   },
 
+
   features: {
     padding: "16px 6.25% 40px",
     display: "grid",
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+    gap: "24px",
+  },
+
+  features2: {
+    padding: "16px 6.25% 40px",
+    display: "grid",
+    gridTemplateColumns: "1fr",
     gap: "24px",
   },
 
