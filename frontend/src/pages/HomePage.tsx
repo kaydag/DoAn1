@@ -41,10 +41,10 @@ export default function HomePage() {
             </p>
 
             <div style={styles.buttons}>
-              <a href="/register" style={styles.register} className="register">
+              <a href="/register" style={styles.register} className="register animate-in delay-1">
                 Create account&nbsp; →
               </a>
-              <a href="/login" style={styles.secondaryButton} className="secondary-button">
+              <a href="/login" style={styles.secondaryButton} className="secondary-button animate-in delay-2">
                 Log in
               </a>
             </div>
