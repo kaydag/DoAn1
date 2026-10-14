@@ -1,9 +1,9 @@
-
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import "./Login.css";
+import "./HomePage.css";
 
 const GREEN = "#3B7D4F";
 
@@ -226,7 +226,10 @@ export default function Login() {
     });
 
     if (error) setError(error.message);
-    else setError("If an account exists for this email, a reset link will be sent.");
+    else
+      setError(
+        "If an account exists for this email, a reset link will be sent."
+      );
   }
 
   return (
@@ -239,9 +242,7 @@ export default function Login() {
           </h1>
         </Link>
 
-        <span style={styles.tagline}>
-          Small steps. Real change.
-        </span>
+        <span style={styles.tagline}>Small steps. Real change.</span>
       </header>
 
       <main style={styles.main} className="login-layout">
@@ -254,13 +255,11 @@ export default function Login() {
             />
           </div>
 
-          <h2 style={styles.heading}>
-            Good habits take practice.
-          </h2>
+          <h2 style={styles.heading}>Good habits take practice.</h2>
 
           <p style={styles.description}>
-            Pick up where you left off. A few minutes of learning can make
-            a lasting difference.
+            Pick up where you left off. A few minutes of learning can make a
+            lasting difference.
           </p>
 
           <span style={styles.badge}>
@@ -350,6 +349,7 @@ export default function Login() {
 
             <button
               type="submit"
+              className="register"
               disabled={loading}
               style={{
                 ...styles.primaryButton,
