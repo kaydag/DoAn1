@@ -40,11 +40,11 @@ export default function HomePage() {
               your progress grow.
             </p>
 
-            <div style={styles.buttons}>
-              <a href="/register" style={styles.register} className="register animate-in delay-1">
+            <div style={styles.buttons} className="animate-in delay-1">
+              <a href="/register" style={styles.register} className="register">
                 Create account&nbsp; →
               </a>
-              <a href="/login" style={styles.secondaryButton} className="secondary-button animate-in delay-2">
+              <a href="/login" style={styles.secondaryButton} className="secondary-button">
                 Log in
               </a>
             </div>

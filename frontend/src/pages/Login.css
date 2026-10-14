@@ -67,3 +67,16 @@
     padding: 28px 22px !important;
   }
 }
+
+/* Smoothly animate the button */
+.register,
+.secondary-button {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* When the mouse hovers over it */
+.register:hover,
+.secondary-button:hover {
+  background: #2E6840!important;
+  transform: translateY(-2px);
+}

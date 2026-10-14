@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import "./Login.css";
-import "./HomePage.css";
 
 const GREEN = "#3B7D4F";
 
