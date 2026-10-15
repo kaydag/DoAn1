@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import HomePage from './pages/HomePage'
 import Dashboard  from './pages/Dashboard'
 import Learn from "./pages/Learn"
+import GreenActions from './pages/GreenAction'
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/green-actions" element={<GreenActions />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/register" element={<Login />} />
           <Route path="/learn" element={<Learn/>}/>
