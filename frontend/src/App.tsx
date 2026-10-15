@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import Login from './pages/Login'
 import HomePage from './pages/HomePage'
 import Dashboard  from './pages/Dashboard'
+import Learn from "./pages/Learn"
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/register" element={<Login />} />
+          <Route path="/learn" element={<Learn/>}/>
           <Route element={<ProtectedRoute />}>
             <Route path="/scanner" element={<Home />} />
           </Route>
