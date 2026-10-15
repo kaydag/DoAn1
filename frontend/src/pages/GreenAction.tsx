@@ -147,7 +147,11 @@ export default function GreenActions() {
 
       <main className="ga-main">
         <header className="ga-topbar">
-          <div className="ga-breadcrumb">My workspace <span>›</span> <strong>Green Actions</strong></div>
+          <div className="ga-breadcrumb">
+                <a href="/" className="ga-breadcrumb-home">Home</a>
+                <span>›</span>
+                <strong>Green Actions</strong>
+          </div>
           <div className="ga-user-stats">
             <span className="ga-level">Level 4</span>
             <span className="ga-points">✧ &nbsp;1,240 pts</span>
