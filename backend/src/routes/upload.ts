@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import multer from 'multer'
 import { config } from '../config.js'
-import { supabase } from '../lib/supabase.js'
+import { supabase } from '../config/supabase.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = Router()

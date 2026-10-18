@@ -191,7 +191,7 @@ export default function Login() {
     location.pathname === "/register" ? "signup" : "login"
   );
 
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to="/dashboard" replace />;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
