@@ -916,3 +916,82 @@
     animation: none !important;
   }
 }
+
+/* Logout confirmation popup */
+.logout-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 45, 32, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.logout-modal {
+  width: 100%;
+  max-width: 420px;
+  background: #F7F7F0;
+  border: 1px solid #DDE4D9;
+  border-radius: 20px;
+  padding: 32px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+
+.logout-icon {
+  font-size: 36px;
+  margin-bottom: 12px;
+}
+
+.logout-modal h2 {
+  color: #3B7D4F;
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+
+.logout-modal p {
+  color: #788579;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 24px;
+}
+
+.logout-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.logout-actions button {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.logout-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.logout-cancel {
+  background: white;
+  color: #3B7D4F;
+  border: 1px solid #DDE4D9;
+}
+
+.logout-confirm {
+  background: #3B7D4F;
+  color: white;
+  border: 1px solid #3B7D4F;
+}
+
+.logout-actions button:hover:not(:disabled) {
+  opacity: 0.8;
+}

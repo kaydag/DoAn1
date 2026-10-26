@@ -1,6 +1,31 @@
 import "./HomePage.css";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
 
 export default function HomePage() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
+
+  useEffect(() => {
+    async function checkSession() {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      setIsLoggedIn(!!session);
+      setIsChecking(false);
+    }
+
+    checkSession();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setIsLoggedIn(!!session);
+        setIsChecking(false);
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
   return (
     <div style={styles.page}>
       {/* Header */}
@@ -14,9 +39,17 @@ export default function HomePage() {
           <span style={styles.tagline}>
             Small steps. Real change.
           </span>
-          <a href="/login" style={styles.login} className="secondary-button">
-            Log in
-          </a>
+            {!isChecking && (
+            isLoggedIn ? (
+              <a href="/dashboard" style={styles.login} className="secondary-button">
+                Go to Dashboard
+              </a>
+            ) : (
+              <a href="/login" style={styles.login} className="secondary-button">
+                Log in
+              </a>
+            )
+          )}
         </nav>
       </header>
 
@@ -41,12 +74,22 @@ export default function HomePage() {
             </p>
 
             <div style={styles.buttons} className="animate-in delay-1">
-              <a href="/register" style={styles.register} className="register">
-                Create account&nbsp; →
-              </a>
-              <a href="/login" style={styles.secondaryButton} className="secondary-button">
-                Log in
-              </a>
+              {!isChecking && (
+                isLoggedIn ? (
+                  <a href="/dashboard" style={styles.register} className="register">
+                    Go to Dashboard →
+                  </a>
+                ) : (
+                  <>
+                    <a href="/register" style={styles.register} className="register">
+                      Create account&nbsp; →
+                    </a>
+                    <a href="/login" style={styles.secondaryButton} className="secondary-button">
+                      Log in
+                    </a>
+                  </>
+                )
+              )}
             </div>
 
             <p style={styles.note}>

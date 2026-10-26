@@ -1,5 +1,8 @@
 
 import "./Dashboard.css";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/supabase";
 
 
 const dashboard = {
@@ -42,6 +45,27 @@ const activities = [
 ];
 
 export default function Dashboard() {
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    setLoggingOut(true);
+
+    const { error } = await supabase.auth.signOut();
+
+    setLoggingOut(false);
+
+    if (error) {
+      alert("Couldn't log out. Please try again.");
+      console.error(error.message);
+      return;
+    }
+
+    setShowLogoutConfirm(false);
+    navigate("/login", { replace: true });
+  }
   const progress =
     (dashboard.completedLessons / dashboard.totalLessons) * 100;
 
@@ -88,9 +112,13 @@ export default function Dashboard() {
           <a className="nav-item" href="/settings">
             <span>⚙</span> Settings
           </a>
-          <a className="nav-item" href="/login">
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => setShowLogoutConfirm(true)}
+          >
             <span>↪</span> Log out
-          </a>
+          </button>
 
           <div className="sidebar-user">
             <span className="avatar">JL</span>
@@ -276,6 +304,46 @@ export default function Dashboard() {
           </footer>
         </main>
       </div>
+
+      {showLogoutConfirm && (
+        <div className="logout-overlay">
+          <div
+            className="logout-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-title"
+          >
+            <div className="logout-icon">🌱</div>
+
+            <h2 id="logout-title">Leaving so soon?</h2>
+
+            <p>
+              Are you sure you want to log out of Green Habit?
+              Your little green journey will be here when you return.
+            </p>
+
+            <div className="logout-actions">
+              <button
+                type="button"
+                className="logout-cancel"
+                onClick={() => setShowLogoutConfirm(false)}
+                disabled={loggingOut}
+              >
+                Stay here
+              </button>
+
+              <button
+                type="button"
+                className="logout-confirm"
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                {loggingOut ? "Logging out..." : "Yes, log out"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

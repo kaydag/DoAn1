@@ -14,14 +14,15 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/green-actions" element={<GreenActions />} />
-          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/register" element={<Login />} />
-          <Route path="/learn" element={<Learn/>}/>
+          <Route path="/" element={<HomePage />} />
+
           <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/green-actions" element={<GreenActions />} />
+            <Route path="/learn" element={<Learn />} />
             <Route path="/scanner" element={<Home />} />
           </Route>
-          <Route path="/" element={<HomePage/>}/>
         </Routes>
       </BrowserRouter>
     </AuthProvider>
