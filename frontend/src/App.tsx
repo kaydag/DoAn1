@@ -7,6 +7,7 @@ import HomePage from './pages/HomePage'
 import Dashboard  from './pages/Dashboard'
 import Learn from "./pages/Learn"
 import GreenActions from './pages/GreenAction'
+import GreenActionDetail from './pages/GreenActionDetail'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
 
           <Route element={<ProtectedRoute />}>
+            <Route path="/green-actions/:id" element={<GreenActionDetail />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/green-actions" element={<GreenActions />} />
             <Route path="/learn" element={<Learn />} />

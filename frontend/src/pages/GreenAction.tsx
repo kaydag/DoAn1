@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./GreenActions.css";
 
 type Action = {
@@ -69,6 +70,7 @@ const initialActions: Action[] = [
 const initialSuggestions: Suggestion[] = [];
 
 export default function GreenActions() {
+  const navigate = useNavigate();
   const [actions, setActions] = useState(initialActions);
   const [suggestions, setSuggestions] = useState(initialSuggestions);
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
@@ -182,7 +184,7 @@ export default function GreenActions() {
                 <button
                   type="button"
                   className="ga-details-link"
-                  onClick={() => window.alert(`${action.title}\n\n${action.description}\n\nComplete this action in real life, then mark it complete.`)}
+                  onClick={() => navigate(`/green-actions/${action.id}`)}
                 >
                   View action details <span aria-hidden="true">→</span>
                 </button>
