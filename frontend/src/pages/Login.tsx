@@ -178,7 +178,7 @@ const styles = {
 } as const;
 
 export default function Login() {
-  const { session } = useAuth();
+  const { session, role, loading: authLoading  } = useAuth();;
   const location = useLocation();
 
   const [email, setEmail] = useState("");
@@ -191,7 +191,9 @@ export default function Login() {
     location.pathname === "/register" ? "signup" : "login"
   );
 
-  if (session) return <Navigate to="/dashboard" replace />;
+  if (session && !authLoading) {
+  return <Navigate to={role === "admin" ? "/admin" : "/dashboard"} replace />;
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

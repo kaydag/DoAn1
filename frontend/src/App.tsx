@@ -8,6 +8,8 @@ import Dashboard  from './pages/Dashboard'
 import Learn from "./pages/Learn"
 import GreenActions from './pages/GreenAction'
 import GreenActionDetail from './pages/GreenActionDetail'
+import AdminRoute from './components/AdminRoute'
+import AdminDashboard from './pages/AdminDashboard'
 
 export default function App() {
   return (
@@ -25,6 +27,11 @@ export default function App() {
             <Route path="/learn" element={<Learn />} />
             <Route path="/scanner" element={<Home />} />
           </Route>
+
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
+
         </Routes>
       </BrowserRouter>
     </AuthProvider>
