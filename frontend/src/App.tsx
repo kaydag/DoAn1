@@ -3,6 +3,13 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './contexts/AuthContext'
 import Home from './pages/Home'
 import Login from './pages/Login'
+import HomePage from './pages/HomePage'
+import Dashboard  from './pages/Dashboard'
+import Learn from "./pages/Learn"
+import GreenActions from './pages/GreenAction'
+import GreenActionDetail from './pages/GreenActionDetail'
+import AdminRoute from './components/AdminRoute'
+import AdminDashboard from './pages/AdminDashboard'
 
 export default function App() {
   return (
@@ -10,9 +17,21 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Login />} />
+          <Route path="/" element={<HomePage />} />
+
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Home />} />
+            <Route path="/green-actions/:id" element={<GreenActionDetail />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/green-actions" element={<GreenActions />} />
+            <Route path="/learn" element={<Learn />} />
+            <Route path="/scanner" element={<Home />} />
           </Route>
+
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
+
         </Routes>
       </BrowserRouter>
     </AuthProvider>

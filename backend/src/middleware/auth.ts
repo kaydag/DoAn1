@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import type { NextFunction, Request, Response } from 'express'
-import { supabase } from '../lib/supabase.js'
+import { supabase } from '../config/supabase.js'
 
 declare module 'express-serve-static-core' {
   interface Request {
