@@ -10,6 +10,7 @@ import GreenActions from './pages/GreenAction'
 import GreenActionDetail from './pages/GreenActionDetail'
 import AdminRoute from './components/AdminRoute'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminLayout from './components/admin/AdminLayout'
 
 export default function App() {
   return (
@@ -29,7 +30,9 @@ export default function App() {
           </Route>
 
           <Route element={<AdminRoute />}>
-            <Route path="/admin" element={<AdminDashboard />} />
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+            </Route>
           </Route>
 
         </Routes>
