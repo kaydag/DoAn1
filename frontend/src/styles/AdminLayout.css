@@ -276,3 +276,117 @@
     padding: 20px 16px;
   }
 }
+
+
+/* Logout button */
+.admin-logout-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #788579;
+  font-size: 14px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.admin-logout-button:hover {
+  background: #FCEDEA;
+  color: #B84C3A;
+}
+
+/* Logout confirmation popup */
+.admin-logout-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(28, 43, 32, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.admin-logout-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  text-align: center;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+}
+
+.admin-logout-icon {
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+  border-radius: 16px;
+  background: #E9F0E4;
+  font-size: 27px;
+}
+
+.admin-logout-modal h2 {
+  margin: 0 0 12px;
+  color: #263E30;
+  font-size: 22px;
+}
+
+.admin-logout-modal p {
+  margin: 0;
+  color: #788579;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.admin-logout-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.admin-logout-actions button {
+  padding: 12px 18px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.admin-logout-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-logout-cancel {
+  border: 1px solid #DDE4D9;
+  background: #FFFFFF;
+  color: #3B7D4F;
+}
+
+.admin-logout-cancel:hover:not(:disabled) {
+  background: #F7F7F0;
+}
+
+.admin-logout-confirm {
+  border: 1px solid #3B7D4F;
+  background: #3B7D4F;
+  color: #FFFFFF;
+}
+
+.admin-logout-confirm:hover:not(:disabled) {
+  background: #2E6840;
+}

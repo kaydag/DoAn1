@@ -1,10 +1,34 @@
-import { NavLink, Outlet, Link } from 'react-router-dom'
+
+import { useState } from 'react'
+import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
+import { supabase } from '../../lib/supabase'
 import '../../styles/AdminLayout.css'
 
 export default function AdminLayout() {
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    setLoggingOut(true)
+
+    const { error } = await supabase.auth.signOut()
+
+    setLoggingOut(false)
+
+    if (error) {
+      alert("Couldn't log out. Please try again.")
+      console.error(error.message)
+      return
+    }
+
+    setShowLogoutConfirm(false)
+    navigate('/login', { replace: true })
+  }
+
   return (
     <div className="admin-layout">
-      {/* Sidebar */}
       <aside className="admin-sidebar">
         <Link to="/" className="admin-brand">
           <span className="admin-brand-icon">🌱</span>
@@ -60,6 +84,14 @@ export default function AdminLayout() {
             ← Back to Green Habit
           </Link>
 
+          <button
+            type="button"
+            className="admin-logout-button"
+            onClick={() => setShowLogoutConfirm(true)}
+          >
+            <span>↪</span> Log out
+          </button>
+
           <div className="admin-profile">
             <div className="admin-avatar">AD</div>
             <div>
@@ -70,7 +102,6 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      {/* Main content */}
       <main className="admin-main">
         <header className="admin-topbar">
           <div className="admin-breadcrumb">
@@ -84,6 +115,47 @@ export default function AdminLayout() {
           <Outlet />
         </div>
       </main>
+
+      {/* Logout confirmation */}
+      {showLogoutConfirm && (
+        <div className="admin-logout-overlay">
+          <div
+            className="admin-logout-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-logout-title"
+          >
+            <div className="admin-logout-icon">🌱</div>
+
+            <h2 id="admin-logout-title">Leaving so soon?</h2>
+
+            <p>
+              Are you sure you want to log out of Green Habit?
+              Your work will be here when you return.
+            </p>
+
+            <div className="admin-logout-actions">
+              <button
+                type="button"
+                className="admin-logout-cancel"
+                onClick={() => setShowLogoutConfirm(false)}
+                disabled={loggingOut}
+              >
+                Stay here
+              </button>
+
+              <button
+                type="button"
+                className="admin-logout-confirm"
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                {loggingOut ? 'Logging out...' : 'Yes, log out'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
