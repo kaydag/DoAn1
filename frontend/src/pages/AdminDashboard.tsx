@@ -46,7 +46,13 @@ export default function AdminDashboard() {
 
         <div className="admin-today">
           <span>📅</span>
-          <span>November 20, 2026</span>
+          <span>
+            {new Date().toLocaleDateString("en-US", {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            })}
+          </span>
         </div>
       </section>
 

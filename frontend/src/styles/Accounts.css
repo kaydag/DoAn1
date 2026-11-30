@@ -1,0 +1,533 @@
+
+/* ========================================
+   ACCOUNTS PAGE
+======================================== */
+
+.accounts-page {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  color: #263E30;
+  font-family: Arial, sans-serif;
+}
+
+/* Page heading */
+
+.accounts-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.accounts-heading h1 {
+  margin: 0 0 8px;
+  color: #263E30;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.accounts-heading p {
+  margin: 0;
+  color: #788579;
+  font-size: 14px;
+}
+
+.accounts-heading-count {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border: 1px solid #DDE4D9;
+  border-radius: 10px;
+  background: white;
+  color: #788579;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* ========================================
+   STATISTICS
+======================================== */
+
+.accounts-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.accounts-stat-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #DDE4D9;
+  border-radius: 14px;
+  background: white;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.accounts-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 18px rgba(38, 62, 48, 0.06);
+}
+
+.accounts-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #788579;
+  font-size: 13px;
+}
+
+.accounts-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #E9F0E4;
+  color: #3B7D4F;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.accounts-stat-card h2 {
+  margin: 15px 0 5px;
+  color: #263E30;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.accounts-stat-card p {
+  margin: 0;
+  color: #9AA497;
+  font-size: 12px;
+}
+
+/* ========================================
+   ACCOUNT DIRECTORY
+======================================== */
+
+.accounts-directory {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #DDE4D9;
+  border-radius: 14px;
+  background: white;
+}
+
+.accounts-directory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 23px 24px 18px;
+}
+
+.accounts-directory-header h2 {
+  margin: 0 0 6px;
+  color: #263E30;
+  font-size: 18px;
+}
+
+.accounts-directory-header p {
+  margin: 0;
+  color: #788579;
+  font-size: 13px;
+}
+
+.accounts-result-count {
+  padding: 7px 11px;
+  border-radius: 20px;
+  background: #E9F0E4;
+  color: #3B7D4F;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ========================================
+   SEARCH AND FILTERS
+======================================== */
+
+.accounts-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px 20px;
+}
+
+.accounts-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 180px;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid #DDE4D9;
+  border-radius: 9px;
+  background: #FAFBF8;
+}
+
+.accounts-search > span {
+  color: #9AA497;
+  font-size: 21px;
+}
+
+.accounts-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #263E30;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.accounts-search input::placeholder {
+  color: #9AA497;
+}
+
+.accounts-toolbar select {
+  height: 42px;
+  min-width: 130px;
+  padding: 0 30px 0 12px;
+  border: 1px solid #DDE4D9;
+  border-radius: 9px;
+  outline: none;
+  background: white;
+  color: #536454;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.accounts-toolbar select:focus,
+.accounts-search:focus-within {
+  border-color: #3B7D4F;
+}
+
+/* ========================================
+   ACCOUNT TABLE
+======================================== */
+
+.accounts-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-top: 1px solid #E8EDE5;
+}
+
+.accounts-table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.accounts-table thead {
+  background: #FAFBF8;
+}
+
+.accounts-table th {
+  padding: 14px 18px;
+  color: #788579;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.accounts-table td {
+  padding: 15px 18px;
+  border-top: 1px solid #EEF1EB;
+  color: #536454;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.accounts-table tbody tr {
+  transition: background 150ms ease;
+}
+
+.accounts-table tbody tr:hover {
+  background: #FCFDFB;
+}
+
+/* User information */
+
+.accounts-user {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 190px;
+}
+
+.accounts-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #E9F0E4;
+  color: #3B7D4F;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.accounts-user > div:last-child {
+  display: grid;
+  gap: 5px;
+}
+
+.accounts-user strong {
+  color: #263E30;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.accounts-user span {
+  color: #9AA497;
+  font-size: 11px;
+}
+
+/* Role labels */
+
+.accounts-role {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.role-student {
+  background: #EDF2E9;
+  color: #55744F;
+}
+
+.role-admin {
+  background: #F4EDD9;
+  color: #96783B;
+}
+
+/* Status labels */
+
+.accounts-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.accounts-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-active {
+  background: #E9F4EA;
+  color: #3B7D4F;
+}
+
+.status-suspended {
+  background: #FCEDEA;
+  color: #B84C3A;
+}
+
+.status-inactive {
+  background: #F0F1EE;
+  color: #858D82;
+}
+
+/* Points */
+
+.accounts-points {
+  color: #3B7D4F;
+  font-size: 12px;
+}
+
+/* Action dropdown */
+
+.accounts-action-select {
+  max-width: 125px;
+  padding: 7px 9px;
+  border: 1px solid #DDE4D9;
+  border-radius: 7px;
+  outline: none;
+  background: white;
+  color: #536454;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.accounts-action-select:focus {
+  border-color: #3B7D4F;
+}
+
+.accounts-action-select:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Loading, error and empty states */
+
+.accounts-message {
+  height: 150px;
+  text-align: center;
+  color: #788579 !important;
+  font-size: 13px !important;
+}
+
+.accounts-error {
+  color: #B84C3A !important;
+}
+
+.accounts-error button {
+  display: block;
+  margin: 12px auto 0;
+  padding: 7px 14px;
+  border: 1px solid #DDE4D9;
+  border-radius: 7px;
+  background: white;
+  color: #3B7D4F;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.accounts-error button:hover {
+  background: #E9F0E4;
+}
+
+/* ========================================
+   PAGINATION
+======================================== */
+
+.accounts-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px 24px;
+  border-top: 1px solid #E8EDE5;
+}
+
+.accounts-pagination > span {
+  color: #788579;
+  font-size: 11px;
+}
+
+.accounts-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.accounts-pagination button {
+  padding: 8px 11px;
+  border: 1px solid #DDE4D9;
+  border-radius: 8px;
+  background: white;
+  color: #3B7D4F;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.accounts-pagination button:hover:not(:disabled) {
+  background: #E9F0E4;
+}
+
+.accounts-pagination button:disabled {
+  color: #B6BEB3;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.accounts-page-number {
+  color: #536454;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 1100px) {
+  .accounts-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .accounts-page {
+    gap: 20px;
+  }
+
+  .accounts-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .accounts-heading h1 {
+    font-size: 23px;
+  }
+
+  .accounts-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .accounts-stat-card {
+    padding: 15px;
+  }
+
+  .accounts-stat-card h2 {
+    font-size: 23px;
+  }
+
+  .accounts-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 0 16px 17px;
+  }
+
+  .accounts-toolbar select {
+    width: 100%;
+  }
+
+  .accounts-directory-header {
+    padding: 19px 16px 16px;
+  }
+
+  .accounts-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 15px 16px;
+  }
+
+  .accounts-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 380px) {
+  .accounts-stats {
+    grid-template-columns: 1fr;
+  }
+}
