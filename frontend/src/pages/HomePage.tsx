@@ -1,30 +1,15 @@
+
 import "./HomePage.css";
-import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function HomePage() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isChecking, setIsChecking] = useState(true);
+  const { session, role, loading } = useAuth();
 
-  useEffect(() => {
-    async function checkSession() {
-      const { data: { session } } = await supabase.auth.getSession();
+  const isLoggedIn = !!session;
+  const isChecking = loading;
 
-      setIsLoggedIn(!!session);
-      setIsChecking(false);
-    }
-
-    checkSession();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setIsLoggedIn(!!session);
-        setIsChecking(false);
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, []);
+  // Admins go to the admin dashboard; other users go to the student dashboard.
+  const dashboardPath = role === "admin" ? "/admin" : "/dashboard";
 
   return (
     <div style={styles.page}>
@@ -39,9 +24,10 @@ export default function HomePage() {
           <span style={styles.tagline}>
             Small steps. Real change.
           </span>
-            {!isChecking && (
+
+          {!isChecking && (
             isLoggedIn ? (
-              <a href="/dashboard" style={styles.login} className="secondary-button">
+              <a href={dashboardPath} style={styles.login} className="secondary-button">
                 Go to Dashboard
               </a>
             ) : (
@@ -76,7 +62,7 @@ export default function HomePage() {
             <div style={styles.buttons} className="animate-in delay-1">
               {!isChecking && (
                 isLoggedIn ? (
-                  <a href="/dashboard" style={styles.register} className="register">
+                  <a href={dashboardPath} style={styles.register} className="register">
                     Go to Dashboard →
                   </a>
                 ) : (
@@ -100,7 +86,7 @@ export default function HomePage() {
           {/* Hero illustration */}
           <div style={styles.visual} className="animate-in delay-1">
             <img
-              src="/public/green-habit-hero.png"
+              src="/green-habit-hero.png"
               alt="Sustainable living in a green neighborhood"
               style={styles.heroImage}
             />
@@ -111,9 +97,9 @@ export default function HomePage() {
         <section style={styles.features2} className="animate-in delay-2">
           <div style={styles.feature} className="animate-in delay-1">
             <img
-            src="/public/green-habit-hero.png"
-            alt="Sustainable living in a green neighborhood"
-            style={styles.icon}
+              src="/green-habit-hero.png"
+              alt="Sustainable living in a green neighborhood"
+              style={styles.icon}
             />
             <div>
               <h3 style={styles.featureTitle}>
@@ -127,9 +113,9 @@ export default function HomePage() {
 
           <div style={styles.feature} className="animate-in delay-2">
             <img
-            src="/public/green-habit-hero.png"
-            alt="Sustainable living in a green neighborhood"
-            style={styles.icon}
+              src="/green-habit-hero.png"
+              alt="Sustainable living in a green neighborhood"
+              style={styles.icon}
             />
             <div>
               <h3 style={styles.featureTitle}>
@@ -143,9 +129,9 @@ export default function HomePage() {
 
           <div style={styles.feature} className="animate-in delay-3">
             <img
-            src="/public/green-habit-hero.png"
-            alt="Sustainable living in a green neighborhood"
-            style={styles.icon}
+              src="/green-habit-hero.png"
+              alt="Sustainable living in a green neighborhood"
+              style={styles.icon}
             />
             <div>
               <h3 style={styles.featureTitle}>
@@ -325,7 +311,6 @@ const styles = {
     objectFit: "cover" as const,
     display: "block",
   },
-
 
   features: {
     padding: "16px 6.25% 40px",
