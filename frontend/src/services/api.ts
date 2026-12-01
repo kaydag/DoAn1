@@ -1,5 +1,4 @@
-import { supabase } from './supabase'
-
+import { supabase } from '../lib/supabase'
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
 // Gọi backend kèm access token của Supabase để server xác thực người dùng

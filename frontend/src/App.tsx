@@ -12,6 +12,8 @@ import AdminRoute from './components/AdminRoute'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminLayout from './components/admin/AdminLayout'
 import Accounts from './pages/Accounts'
+import EditLesson from './pages/EditLesson'
+import LearningManagement from './pages/LearningManagement'
 
 export default function App() {
   return (
@@ -34,6 +36,15 @@ export default function App() {
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/accounts" element={<Accounts />} />
+              <Route
+                path="/admin/learning/lessons/:lessonId/edit"
+                element={<EditLesson />}
+              />
+              <Route path="/admin/learning" element={<LearningManagement />} />
+              <Route
+                path="/admin/learning/lessons/:lessonId/edit"
+                element={<EditLesson />}
+              />
             </Route>
           </Route>
 
