@@ -1,12 +1,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import {
-  createLesson,
-  getLessons,
-  type Lesson,
-} from '../services/mockLessonService'
+import type { Lesson } from '../services/mockLessonService'
+import { createLessonInSupabase, getLessonsFromSupabase } from '../services/lessonService'
 import '../styles/LearningManagement.css'
+
+
 
 type FilterType =
   | 'all'
@@ -29,7 +28,7 @@ export default function LearningManagement() {
     setLoading(true)
 
     try {
-      const data = await getLessons()
+      const data = await getLessonsFromSupabase()
       setLessons(data)
     } catch {
       console.error('Could not load lessons.')
@@ -87,7 +86,7 @@ export default function LearningManagement() {
     setCreating(true)
 
     try {
-      const newLesson = await createLesson()
+      const newLesson = await createLessonInSupabase()
       navigate(`/admin/learning/lessons/${newLesson.id}/edit`)
     } catch {
       console.error('Could not create lesson.')
