@@ -1,16 +1,21 @@
-
 import { useEffect, useMemo, useState } from 'react'
+import '../styles/EditLesson.css'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
-  getLessonById,
-  getPrerequisites,
-  saveLesson,
+  type ContentBlock,
+  type ContentBlockType,
   type Lesson,
   type LessonSection,
   type Prerequisite,
-  type SectionType,
 } from '../services/mockLessonService'
-import '../styles/EditLesson.css'
+
+import {
+  getLessonById,
+  saveLessonToSupabase,
+  getTopics,
+  getPrerequisitesFromSupabase,
+  type Topic,
+} from '../services/lessonService'
 
 export default function EditLesson() {
   const navigate = useNavigate()
@@ -22,12 +27,16 @@ export default function EditLesson() {
   >([])
 
   const [title, setTitle] = useState('')
-  const [topic, setTopic] = useState('Waste Sorting')
+  const [topic, setTopic] = useState('')
+  const [availableTopics, setAvailableTopics] = useState<Topic[]>([])
   const [description, setDescription] = useState('')
   const [estimatedMinutes, setEstimatedMinutes] = useState('5')
   const [published, setPublished] = useState(false)
 
   const [sections, setSections] = useState<LessonSection[]>([])
+  const [activeSectionId, setActiveSectionId] = useState<number | null>(null)
+  const [collapsedSectionIds, setCollapsedSectionIds] = useState<number[]>([])
+
   const [selectedPrerequisites, setSelectedPrerequisites] = useState<number[]>([])
   const [prerequisiteSearch, setPrerequisiteSearch] = useState('')
   const [prerequisiteTopic, setPrerequisiteTopic] = useState('all')
@@ -37,7 +46,7 @@ export default function EditLesson() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  // Load lesson and prerequisite data from the mock service
+  // Load lesson and prerequisite data
   useEffect(() => {
     async function loadData() {
       setLoading(true)
@@ -45,10 +54,12 @@ export default function EditLesson() {
       try {
         const id = Number(lessonId)
 
-        const [lessonData, prerequisiteData] = await Promise.all([
-          getLessonById(id),
-          getPrerequisites(),
+        const [lessonData, prerequisiteData, topicData] = await Promise.all([
+        getLessonById(id),
+        getPrerequisitesFromSupabase(id),
+        getTopics(),
         ])
+        setAvailableTopics(topicData)
 
         setAvailablePrerequisites(prerequisiteData)
 
@@ -66,6 +77,9 @@ export default function EditLesson() {
         setPublished(lessonData.published)
         setSections(lessonData.sections)
         setSelectedPrerequisites(lessonData.prerequisiteIds)
+
+        setActiveSectionId(lessonData.sections[0]?.id ?? null)
+        setCollapsedSectionIds([])
       } catch {
         setLesson(null)
         setSavedMessage('Could not load lesson data.')
@@ -93,40 +107,84 @@ export default function EditLesson() {
     return matchesSearch && matchesTopic
   })
 
-  // Add a new content section
-  function addSection(type: SectionType) {
-    setSections((current) => [
-      ...current,
-      {
-        id: Date.now(),
-        title: `New ${type} section`,
-        type,
-        content: '',
-      },
-    ])
+  // Section navigation
+
+  function navigateToSection(sectionId: number) {
+    setActiveSectionId(sectionId)
+
+    // Expand the selected section if it is collapsed.
+    setCollapsedSectionIds((current) =>
+      current.filter((id) => id !== sectionId)
+    )
+
+    // Scroll to the selected section.
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`lesson-section-${sectionId}`)
+        ?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        })
+    })
   }
 
-  // Update a section's title or content
-  function updateSection(
-    id: number,
-    field: 'title' | 'content',
-    value: string
-  ) {
+  function toggleSection(sectionId: number) {
+    setActiveSectionId(sectionId)
+
+    setCollapsedSectionIds((current) =>
+      current.includes(sectionId)
+        ? current.filter((id) => id !== sectionId)
+        : [...current, sectionId]
+    )
+  }
+
+  // Section actions
+
+  function addSection() {
+    const newSection: LessonSection = {
+      id: Date.now(),
+      title: 'New section',
+      blocks: [],
+    }
+
+    setSections((current) => [...current, newSection])
+    setActiveSectionId(newSection.id)
+
+    setCollapsedSectionIds((current) =>
+      current.filter((id) => id !== newSection.id)
+    )
+
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`lesson-section-${newSection.id}`)
+        ?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        })
+    })
+  }
+
+  function updateSectionTitle(id: number, value: string) {
     setSections((current) =>
       current.map((section) =>
-        section.id === id ? { ...section, [field]: value } : section
+        section.id === id ? { ...section, title: value } : section
       )
     )
   }
 
-  // Remove a section
   function removeSection(id: number) {
-    setSections((current) =>
-      current.filter((section) => section.id !== id)
+    const nextSections = sections.filter((section) => section.id !== id)
+
+    setSections(nextSections)
+    setCollapsedSectionIds((current) =>
+      current.filter((sectionId) => sectionId !== id)
     )
+
+    if (activeSectionId === id) {
+      setActiveSectionId(nextSections[0]?.id ?? null)
+    }
   }
 
-  // Reorder sections
   function moveSection(index: number, direction: -1 | 1) {
     setSections((current) => {
       const next = [...current]
@@ -140,7 +198,88 @@ export default function EditLesson() {
     })
   }
 
-  // Add or remove a prerequisite
+  // Content block actions
+
+  function addBlock(sectionId: number, type: ContentBlockType) {
+    const newBlock: ContentBlock = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      type,
+      content: '',
+      caption: '',
+    }
+
+    setSections((current) =>
+      current.map((section) =>
+        section.id === sectionId
+          ? { ...section, blocks: [...section.blocks, newBlock] }
+          : section
+      )
+    )
+  }
+
+  function updateBlock(
+    sectionId: number,
+    blockId: number,
+    field: 'content' | 'caption',
+    value: string
+  ) {
+    setSections((current) =>
+      current.map((section) =>
+        section.id === sectionId
+          ? {
+              ...section,
+              blocks: section.blocks.map((block) =>
+                block.id === blockId
+                  ? { ...block, [field]: value }
+                  : block
+              ),
+            }
+          : section
+      )
+    )
+  }
+
+  function removeBlock(sectionId: number, blockId: number) {
+    setSections((current) =>
+      current.map((section) =>
+        section.id === sectionId
+          ? {
+              ...section,
+              blocks: section.blocks.filter(
+                (block) => block.id !== blockId
+              ),
+            }
+          : section
+      )
+    )
+  }
+
+  function moveBlock(
+    sectionId: number,
+    index: number,
+    direction: -1 | 1
+  ) {
+    setSections((current) =>
+      current.map((section) => {
+        if (section.id !== sectionId) return section
+
+        const blocks = [...section.blocks]
+        const target = index + direction
+
+        if (target < 0 || target >= blocks.length) return section
+
+        ;[blocks[index], blocks[target]] = [
+          blocks[target],
+          blocks[index],
+        ]
+
+        return { ...section, blocks }
+      })
+    )
+  }
+
+  // Prerequisites
+
   function togglePrerequisite(id: number) {
     setSelectedPrerequisites((current) =>
       current.includes(id)
@@ -150,6 +289,7 @@ export default function EditLesson() {
   }
 
   // Save as draft or publish
+
   async function handleSave(shouldPublish: boolean) {
     if (!lesson) return
 
@@ -158,9 +298,24 @@ export default function EditLesson() {
       return
     }
 
-    if (shouldPublish && sections.length === 0) {
-      setSavedMessage('Add at least one lesson section before publishing.')
-      return
+    if (shouldPublish) {
+      if (sections.length === 0) {
+        setSavedMessage('Add at least one lesson section before publishing.')
+        return
+      }
+
+      const hasEmptyBlocks = sections.some(
+        (section) =>
+          section.blocks.length === 0 ||
+          section.blocks.some((block) => !block.content.trim())
+      )
+
+      if (hasEmptyBlocks) {
+        setSavedMessage(
+          'Every section needs at least one content block, and every block needs content.'
+        )
+        return
+      }
     }
 
     const minutes = Number(estimatedMinutes)
@@ -188,10 +343,10 @@ export default function EditLesson() {
         prerequisiteIds: selectedPrerequisites,
       }
 
-      await saveLesson(updatedLesson)
-
-      setLesson(updatedLesson)
-      setPublished(shouldPublish)
+    const savedLesson = await saveLessonToSupabase(updatedLesson)
+      setLesson(savedLesson)
+      setSections(savedLesson.sections)
+      setPublished(savedLesson.published)
 
       setSavedMessage(
         shouldPublish
@@ -222,6 +377,8 @@ export default function EditLesson() {
 
   return (
     <div className="edit-lesson-page">
+      {/* Page heading */}
+
       <div className="edit-lesson-heading">
         <div>
           <button
@@ -244,6 +401,7 @@ export default function EditLesson() {
       <div className="edit-lesson-layout">
         <main className="edit-lesson-main">
           {/* Lesson details */}
+
           <section className="edit-lesson-card">
             <div className="edit-lesson-card-heading">
               <div>
@@ -266,13 +424,18 @@ export default function EditLesson() {
               <label>
                 Topic
                 <select
-                  value={topic}
-                  onChange={(event) => setTopic(event.target.value)}
+                value={topic}
+                onChange={(event) => setTopic(event.target.value)}
                 >
-                  <option>Waste Sorting</option>
-                  <option>Energy Conservation</option>
-                  <option>Water Conservation</option>
-                  <option>Sustainable Shopping</option>
+                <option value="" disabled>
+                    Select a topic
+                </option>
+
+                {availableTopics.map((item) => (
+                    <option key={item.id} value={item.title}>
+                    {item.title}
+                    </option>
+                ))}
                 </select>
                 <small>
                   Changing the topic may affect this lesson's existing map
@@ -308,164 +471,348 @@ export default function EditLesson() {
           </section>
 
           {/* Lesson sections */}
+
           <section className="edit-lesson-card">
             <div className="edit-lesson-card-heading">
               <div>
                 <h2>Lesson sections</h2>
                 <p>
-                  Organize your lesson into smaller content sections.
+                  Organize your lesson into sections and add different types
+                  of content to each one.
                 </p>
               </div>
               <span className="edit-lesson-heading-icon">▧</span>
             </div>
 
-            <div className="edit-lesson-section-list">
-              {sections.map((section, index) => (
-                <article
-                  className="edit-lesson-section"
-                  key={section.id}
-                >
-                  <div className="edit-lesson-section-header">
-                    <div className="edit-lesson-section-number">
+            <div className="edit-lesson-builder-layout">
+              {/* Section navigation sidebar */}
+
+              <aside className="edit-lesson-section-nav">
+                <div className="edit-lesson-section-nav-heading">
+                  <strong>Sections</strong>
+                  <span>{sections.length}</span>
+                </div>
+
+                {sections.map((section, index) => (
+                  <button
+                    type="button"
+                    key={section.id}
+                    className={`edit-lesson-section-nav-item ${
+                      activeSectionId === section.id ? 'active' : ''
+                    }`}
+                    onClick={() => navigateToSection(section.id)}
+                    title={section.title || 'Untitled section'}
+                  >
+                    <span className="section-nav-number">
                       {String(index + 1).padStart(2, '0')}
-                    </div>
+                    </span>
 
-                    <div className="edit-lesson-section-heading">
-                      <strong>
-                        {section.title || 'Untitled section'}
-                      </strong>
-                      <span className={`section-type type-${section.type}`}>
-                        {section.type}
-                      </span>
-                    </div>
+                    <span className="section-nav-title">
+                      {section.title || 'Untitled section'}
+                    </span>
 
-                    <div className="edit-lesson-section-actions">
-                      <button
-                        type="button"
-                        title="Move up"
-                        disabled={index === 0}
-                        onClick={() => moveSection(index, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        title="Move down"
-                        disabled={index === sections.length - 1}
-                        onClick={() => moveSection(index, 1)}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        title="Remove section"
-                        className="section-remove"
-                        onClick={() => removeSection(section.id)}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </div>
+                    <span className="section-nav-count">
+                      {section.blocks.length}
+                    </span>
+                  </button>
+                ))}
 
-                  <div className="edit-lesson-section-fields">
-                    <label>
-                      Section title
-                      <input
-                        value={section.title}
-                        onChange={(event) =>
-                          updateSection(
-                            section.id,
-                            'title',
-                            event.target.value
-                          )
-                        }
-                        placeholder="Section title"
-                      />
-                    </label>
-
-                    {section.type === 'text' ? (
-                      <label>
-                        Text content
-                        <textarea
-                          rows={5}
-                          value={section.content}
-                          onChange={(event) =>
-                            updateSection(
-                              section.id,
-                              'content',
-                              event.target.value
-                            )
-                          }
-                          placeholder="Write your lesson content..."
-                        />
-                      </label>
-                    ) : (
-                      <label>
-                        {section.type === 'image' ? 'Image URL' : 'Video URL'}
-                        <input
-                          value={section.content}
-                          onChange={(event) =>
-                            updateSection(
-                              section.id,
-                              'content',
-                              event.target.value
-                            )
-                          }
-                          placeholder={
-                            section.type === 'image'
-                              ? 'https://example.com/image.jpg'
-                              : 'https://example.com/video'
-                          }
-                        />
-                        <small>
-                          Paste a media URL. Upload integration can be added
-                          later.
-                        </small>
-                      </label>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            {sections.length === 0 && (
-              <div className="edit-lesson-empty">
-                <strong>No sections yet</strong>
-                <span>
-                  Add a section to start building this lesson.
-                </span>
-              </div>
-            )}
-
-            <div className="edit-lesson-add-section">
-              <span>Add a section</span>
-              <div>
                 <button
                   type="button"
-                  onClick={() => addSection('text')}
+                  className="edit-lesson-section-nav-add"
+                  onClick={addSection}
                 >
-                  + Text
+                  + Add section
                 </button>
+              </aside>
+
+              {/* Section editors */}
+
+              <div className="edit-lesson-section-list">
+                {sections.map((section, index) => {
+                  const isCollapsed = collapsedSectionIds.includes(section.id)
+
+                  return (
+                    <article
+                      id={`lesson-section-${section.id}`}
+                      className={`edit-lesson-section ${
+                        activeSectionId === section.id ? 'section-active' : ''
+                      }`}
+                      key={section.id}
+                    >
+                      {/* Section heading */}
+
+                      <div className="edit-lesson-section-header">
+                        <div className="edit-lesson-section-number">
+                          {String(index + 1).padStart(2, '0')}
+                        </div>
+
+                        <button
+                          type="button"
+                          className="edit-lesson-section-heading section-toggle"
+                          onClick={() => toggleSection(section.id)}
+                          aria-expanded={!isCollapsed}
+                        >
+                          <span className="section-toggle-icon">
+                            {isCollapsed ? '▸' : '▾'}
+                          </span>
+
+                          <strong>
+                            {section.title || 'Untitled section'}
+                          </strong>
+
+                          <span className="section-type">
+                            {section.blocks.length}{' '}
+                            {section.blocks.length === 1 ? 'block' : 'blocks'}
+                          </span>
+                        </button>
+
+                        <div className="edit-lesson-section-actions">
+                          <button
+                            type="button"
+                            title="Move section up"
+                            disabled={index === 0}
+                            onClick={() => moveSection(index, -1)}
+                          >
+                            ↑
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Move section down"
+                            disabled={index === sections.length - 1}
+                            onClick={() => moveSection(index, 1)}
+                          >
+                            ↓
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Remove section"
+                            className="section-remove"
+                            onClick={() => removeSection(section.id)}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Collapsible section content */}
+
+                      {!isCollapsed && (
+                        <>
+                          <div className="edit-lesson-section-fields">
+                            <label>
+                              Section title
+                              <input
+                                value={section.title}
+                                onChange={(event) =>
+                                  updateSectionTitle(
+                                    section.id,
+                                    event.target.value
+                                  )
+                                }
+                                placeholder="Section title"
+                              />
+                            </label>
+                          </div>
+
+                          {/* Content blocks */}
+
+                          <div className="edit-lesson-block-list">
+                            {section.blocks.map((block, blockIndex) => (
+                              <article
+                                className="edit-lesson-block"
+                                key={block.id}
+                              >
+                                <div className="edit-lesson-block-header">
+                                  <strong>
+                                    {block.type === 'text'
+                                      ? 'Text block'
+                                      : block.type === 'image'
+                                        ? 'Image block'
+                                        : 'Video block'}
+                                  </strong>
+
+                                  <div className="edit-lesson-section-actions">
+                                    <button
+                                      type="button"
+                                      title="Move block up"
+                                      disabled={blockIndex === 0}
+                                      onClick={() =>
+                                        moveBlock(
+                                          section.id,
+                                          blockIndex,
+                                          -1
+                                        )
+                                      }
+                                    >
+                                      ↑
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      title="Move block down"
+                                      disabled={
+                                        blockIndex === section.blocks.length - 1
+                                      }
+                                      onClick={() =>
+                                        moveBlock(
+                                          section.id,
+                                          blockIndex,
+                                          1
+                                        )
+                                      }
+                                    >
+                                      ↓
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      title="Remove block"
+                                      className="section-remove"
+                                      onClick={() =>
+                                        removeBlock(section.id, block.id)
+                                      }
+                                    >
+                                      ×
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {block.type === 'text' ? (
+                                  <label>
+                                    Text content
+                                    <textarea
+                                      rows={5}
+                                      value={block.content}
+                                      onChange={(event) =>
+                                        updateBlock(
+                                          section.id,
+                                          block.id,
+                                          'content',
+                                          event.target.value
+                                        )
+                                      }
+                                      placeholder="Write your lesson content..."
+                                    />
+                                  </label>
+                                ) : (
+                                  <label>
+                                    {block.type === 'image'
+                                      ? 'Image URL'
+                                      : 'Video URL'}
+                                    <input
+                                      value={block.content}
+                                      onChange={(event) =>
+                                        updateBlock(
+                                          section.id,
+                                          block.id,
+                                          'content',
+                                          event.target.value
+                                        )
+                                      }
+                                      placeholder={
+                                        block.type === 'image'
+                                          ? 'https://example.com/image.jpg'
+                                          : 'https://example.com/video'
+                                      }
+                                    />
+                                    <small>
+                                      Paste a media URL. Upload integration can
+                                      be added later.
+                                    </small>
+                                  </label>
+                                )}
+
+                                <label>
+                                  Caption (optional)
+                                  <input
+                                    value={block.caption}
+                                    onChange={(event) =>
+                                      updateBlock(
+                                        section.id,
+                                        block.id,
+                                        'caption',
+                                        event.target.value
+                                      )
+                                    }
+                                    placeholder="Add a caption or description..."
+                                  />
+                                </label>
+                              </article>
+                            ))}
+
+                            {section.blocks.length === 0 && (
+                              <div className="edit-lesson-empty">
+                                <strong>No content blocks yet</strong>
+                                <span>
+                                  Add text, images or videos to this section.
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Add content block */}
+
+                          <div className="edit-lesson-add-block">
+                            <span>Add content block</span>
+
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() => addBlock(section.id, 'text')}
+                              >
+                                + Text
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => addBlock(section.id, 'image')}
+                              >
+                                + Image
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => addBlock(section.id, 'video')}
+                              >
+                                + Video
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </article>
+                  )
+                })}
+
+                {sections.length === 0 && (
+                  <div className="edit-lesson-empty">
+                    <strong>No sections yet</strong>
+                    <span>
+                      Add a section to start building this lesson.
+                    </span>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => addSection('image')}
+                  className="edit-lesson-add-section-main"
+                  onClick={addSection}
                 >
-                  + Image
-                </button>
-                <button
-                  type="button"
-                  onClick={() => addSection('video')}
-                >
-                  + Video
+                  + Add section
                 </button>
               </div>
             </div>
           </section>
         </main>
 
-        {/* Sidebar */}
+        {/* Right sidebar */}
+
         <aside className="edit-lesson-sidebar">
           {/* Prerequisites */}
+
           <section className="edit-lesson-card">
             <div className="edit-lesson-card-heading">
               <div>
@@ -576,6 +923,7 @@ export default function EditLesson() {
           </section>
 
           {/* Publication */}
+
           <section className="edit-lesson-card">
             <div className="edit-lesson-card-heading">
               <div>
@@ -593,6 +941,7 @@ export default function EditLesson() {
                     : 'Only administrators can access this draft.'}
                 </small>
               </span>
+
               <input
                 type="checkbox"
                 checked={published}
@@ -614,6 +963,7 @@ export default function EditLesson() {
       </div>
 
       {/* Footer */}
+
       <footer className="edit-lesson-footer">
         <div>
           {savedMessage && (

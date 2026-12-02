@@ -630,3 +630,390 @@
     flex: 1;
   }
 }
+
+
+/* Multiple content blocks inside a lesson section */
+
+.edit-lesson-block-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.edit-lesson-block {
+  padding: 16px;
+  border: 1px solid #e2e8df;
+  border-radius: 10px;
+  background: #fbfcf9;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.edit-lesson-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edit-lesson-block-header strong {
+  color: #2e6840;
+  font-size: 14px;
+}
+
+.edit-lesson-block label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #263e30;
+}
+
+.edit-lesson-block input,
+.edit-lesson-block textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #dce4d9;
+  border-radius: 7px;
+  background: white;
+  color: #263e30;
+  font: inherit;
+  font-weight: 400;
+}
+
+.edit-lesson-block textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.edit-lesson-block input:focus,
+.edit-lesson-block textarea:focus {
+  outline: 2px solid #b8d2b9;
+  border-color: #3b7d4f;
+}
+
+.edit-lesson-block small {
+  color: #788579;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.edit-lesson-add-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e9eee6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit-lesson-add-block > span {
+  color: #788579;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.edit-lesson-add-block > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edit-lesson-add-block button,
+.edit-lesson-add-section button {
+  padding: 9px 14px;
+  border: 1px solid #cbdcc9;
+  border-radius: 7px;
+  background: #f1f6ef;
+  color: #2e6840;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-lesson-add-block button:hover,
+.edit-lesson-add-section button:hover {
+  background: #e4efe2;
+}
+
+.edit-lesson-add-section {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+
+/* =========================================
+   Multiple content blocks
+========================================= */
+
+.edit-lesson-block-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.edit-lesson-block {
+  padding: 16px;
+  border: 1px solid #e2e8df;
+  border-radius: 10px;
+  background: #fbfcf9;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.edit-lesson-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edit-lesson-block-header strong {
+  color: #2e6840;
+  font-size: 14px;
+}
+
+.edit-lesson-block label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #263e30;
+}
+
+.edit-lesson-block input,
+.edit-lesson-block textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #dce4d9;
+  border-radius: 7px;
+  background: white;
+  color: #263e30;
+  font: inherit;
+  font-weight: 400;
+}
+
+.edit-lesson-block textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.edit-lesson-block input:focus,
+.edit-lesson-block textarea:focus {
+  outline: 2px solid #b8d2b9;
+  border-color: #3b7d4f;
+}
+
+.edit-lesson-block small {
+  color: #788579;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.edit-lesson-add-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e9eee6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.edit-lesson-add-block > span {
+  color: #788579;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.edit-lesson-add-block > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edit-lesson-add-block button,
+.edit-lesson-add-section-main {
+  padding: 9px 14px;
+  border: 1px solid #cbdcc9;
+  border-radius: 7px;
+  background: #f1f6ef;
+  color: #2e6840;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-lesson-add-block button:hover,
+.edit-lesson-add-section-main:hover {
+  background: #e4efe2;
+}
+
+.edit-lesson-add-section-main {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+}
+
+/* =========================================
+   Section builder layout
+========================================= */
+
+.edit-lesson-builder-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* =========================================
+   Section navigation sidebar
+========================================= */
+
+.edit-lesson-section-nav {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  padding: 12px;
+  background: #f7f7f0;
+  border: 1px solid #e2e8df;
+  border-radius: 10px;
+}
+
+.edit-lesson-section-nav-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 5px 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #e2e8df;
+  color: #263e30;
+}
+
+.edit-lesson-section-nav-heading span {
+  font-size: 12px;
+  color: #788579;
+}
+
+.edit-lesson-section-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  margin-bottom: 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #263e30;
+}
+
+.edit-lesson-section-nav-item:hover {
+  background: #e9f0e4;
+}
+
+.edit-lesson-section-nav-item.active {
+  background: #dcebd9;
+  color: #2e6840;
+  font-weight: 600;
+}
+
+.section-nav-number {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #788579;
+}
+
+.section-nav-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-nav-count {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #788579;
+}
+
+.edit-lesson-section-nav-add {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px dashed #b8cdb5;
+  border-radius: 7px;
+  background: transparent;
+  color: #3b7d4f;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.edit-lesson-section-nav-add:hover {
+  background: #e9f0e4;
+}
+
+/* =========================================
+   Collapsible section heading
+========================================= */
+
+.edit-lesson-section-heading.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.section-toggle strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-toggle-icon {
+  flex-shrink: 0;
+  color: #3b7d4f;
+  font-size: 16px;
+}
+
+.edit-lesson-section.section-active {
+  border-color: #9cbd9b;
+  scroll-margin-top: 24px;
+}
+
+/* =========================================
+   Responsive layout
+========================================= */
+
+@media (max-width: 850px) {
+  .edit-lesson-builder-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-lesson-section-nav {
+    position: relative;
+    top: 0;
+    max-height: 200px;
+  }
+}
