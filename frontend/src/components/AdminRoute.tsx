@@ -10,7 +10,7 @@ export default function AdminRoute() {
   }
 
   if (!session) {
-    return <Navigate to="/admin/login" replace />
+    return <Navigate to="/login" replace />
   }
 
   if (role !== 'admin') {
