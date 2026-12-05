@@ -112,7 +112,7 @@ export async function getLessonById(
 }
 
 export async function saveLessonToSupabase(lesson: Lesson): Promise<Lesson> {
-  const { data, error } = await supabase.rpc('admin_save_lesson', {
+  const { error } = await supabase.rpc('admin_save_lesson', {
     p_lesson: lesson,
   })
 

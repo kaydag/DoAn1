@@ -1,82 +1,127 @@
 
 import type { Session } from '@supabase/supabase-js'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
 import { supabase } from '../lib/supabase'
+import {
+  getStudentProfile,
+  type StudentProfile,
+} from '../services/studentService'
 
 type AuthState = {
   session: Session | null
+  profile: StudentProfile | null
   role: string | null
   loading: boolean
 }
 
 const AuthContext = createContext<AuthState>({
   session: null,
+  profile: null,
   role: null,
   loading: true,
 })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
-  const [role, setRole] = useState<string | null>(null)
+  const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let active = true
+    let requestId = 0
 
-    async function loadRole(currentSession: Session | null) {
+    async function loadProfile(currentSession: Session | null) {
+      const currentRequestId = ++requestId
+
       if (!currentSession) {
-        setRole(null)
-        setLoading(false)
+        if (active) {
+          setProfile(null)
+          setLoading(false)
+        }
         return
       }
 
-      setLoading(true)
-      console.log("Logged-in user ID:", currentSession.user.id)
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', currentSession.user.id)
-        .maybeSingle()
-
       if (active) {
-        console.log("Profile data:", data)
-        console.log("Profile error:", error)
-        console.log("Fetched role:", data?.role)
+        setLoading(true)
+      }
 
-        setRole(error ? null : data?.role ?? null)
+      try {
+        const studentProfile = await getStudentProfile(
+          currentSession.user.id,
+        )
+
+        if (!active || currentRequestId !== requestId) return
+
+        setProfile(studentProfile)
+      } catch (error) {
+        if (!active || currentRequestId !== requestId) return
+
+        console.error('Failed to load student profile:', error)
+        setProfile(null)
+      }
+
+      if (active && currentRequestId === requestId) {
         setLoading(false)
       }
     }
 
-    supabase.auth.getSession().then(({ data }) => {
+    async function initializeAuth() {
+      const { data, error } = await supabase.auth.getSession()
+
       if (!active) return
+
+      if (error) {
+        console.error('Failed to load session:', error)
+        setSession(null)
+        setProfile(null)
+        setLoading(false)
+        return
+      }
+
       setSession(data.session)
-      void loadRole(data.session)
-    })
+      void loadProfile(data.session)
+    }
+
+    void initializeAuth()
 
     const { data } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
         if (!active) return
 
-        setLoading(true)
         setSession(newSession)
+        setLoading(true)
 
-        // Avoid querying Supabase inside the auth callback.
+        // Avoid querying Supabase directly inside the auth callback.
         setTimeout(() => {
-          if (active) void loadRole(newSession)
+          if (active) {
+            void loadProfile(newSession)
+          }
         }, 0)
       },
     )
 
     return () => {
       active = false
+      requestId++
       data.subscription.unsubscribe()
     }
   }, [])
 
   return (
-    <AuthContext.Provider value={{ session, role, loading }}>
+    <AuthContext.Provider
+      value={{
+        session,
+        profile,
+        role: profile?.role ?? null,
+        loading,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )
