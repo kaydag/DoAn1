@@ -21,36 +21,30 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 250px;
+  width: 224px;
   height: 100vh;
-  padding: 25px 14px 18px;
+  height: 100dvh;
+  padding: 25px 17px 18px;
   box-sizing: border-box;
   background: #fff;
   border-right: 1px solid var(--student-border);
+  overflow: hidden;
 }
 
 .student-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin: 0 0 34px 3px;
+  gap: 9px;
+  margin: 0 0 34px 5px;
   color: var(--student-green-dark);
-  font-size: 23px;
+  font-size: 17px;
   font-weight: 800;
   text-decoration: none;
-  letter-spacing: -0.5px;
+  flex-shrink: 0;
 }
 
 .student-brand-icon {
-  display: grid;
-  place-items: center;
-  width: 43px;
-  height: 43px;
-  flex-shrink: 0;
-  border-radius: 13px;
-  background: #285F43;
-  color: #fff;
-  font-size: 25px;
+  font-size: 24px;
 }
 
 /* Workspace label */
@@ -58,25 +52,16 @@
 .student-workspace-label {
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 46px;
-  margin-bottom: 23px;
-  padding: 0 14px;
-  box-sizing: border-box;
-  border-radius: 11px;
-  background: var(--student-sage);
-  color: var(--student-green-dark);
-  font-size: 14px;
-  font-weight: 700;
+  gap: 8px;
+  margin: 0 0 13px 5px;
+  color: var(--student-muted);
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .student-workspace-icon {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  flex-shrink: 0;
-  color: var(--student-green);
-  font-size: 19px;
+  font-size: 15px;
 }
 
 /* Navigation */
@@ -84,22 +69,37 @@
 .student-nav {
   display: grid;
   gap: 7px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  align-content: start;
+  padding-right: 2px;
+}
+
+.student-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.student-nav::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: #DDE4D9;
 }
 
 .student-nav-item {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 11px;
   width: 100%;
-  min-height: 49px;
-  padding: 10px 14px;
+  min-height: 43px;
+  padding: 10px 12px;
   box-sizing: border-box;
   border: 0;
   border-radius: 11px;
   background: transparent;
-  color: #78817A;
+  color: #647266;
   font: inherit;
-  font-size: 15px;
+  font-size: 13px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -113,17 +113,16 @@
 
 .student-nav-item.active {
   background: var(--student-sage);
-  color: var(--student-green-dark);
+  color: var(--student-green);
   font-weight: 700;
 }
 
 .student-nav-icon {
   display: inline-grid;
   place-items: center;
-  width: 23px;
+  width: 20px;
   flex-shrink: 0;
-  color: inherit;
-  font-size: 21px;
+  font-size: 17px;
 }
 
 /* Sidebar bottom and user */
@@ -131,6 +130,7 @@
 .student-sidebar-bottom {
   display: grid;
   gap: 5px;
+  flex-shrink: 0;
   margin-top: auto;
 }
 
@@ -145,6 +145,11 @@
   margin-top: 15px;
   padding-top: 15px;
   border-top: 1px solid var(--student-border);
+}
+
+.student-sidebar-bottom .student-user {
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .student-avatar {
@@ -233,8 +238,21 @@
   height: 33px;
 }
 
+.student-top-avatar-link {
+  display: inline-flex;
+  text-decoration: none;
+  border-radius: 50%;
+}
+
+.student-top-avatar-link:hover {
+  opacity: 0.8;
+}
+
+/* Page content */
+
 .student-page-content {
   min-width: 0;
+  width: 100%;
 }
 
 /* Logout confirmation */
@@ -323,16 +341,8 @@
 
 @media (max-width: 1050px) {
   .student-sidebar {
-    width: 220px;
+    width: 190px;
     padding-inline: 12px;
-  }
-
-  .student-brand {
-    font-size: 20px;
-  }
-
-  .student-nav-item {
-    font-size: 13px;
   }
 }
 
@@ -349,29 +359,23 @@
     padding: 13px 16px;
     border-right: 0;
     border-bottom: 1px solid var(--student-border);
+    overflow: visible;
   }
 
   .student-brand {
-    margin: 0 0 14px;
-    font-size: 20px;
-  }
-
-  .student-brand-icon {
-    width: 37px;
-    height: 37px;
-    font-size: 21px;
+    margin: 0 0 12px;
   }
 
   .student-workspace-label {
-    min-height: 40px;
-    margin-bottom: 12px;
-    font-size: 13px;
+    margin-bottom: 8px;
   }
 
   .student-nav {
     display: flex;
+    flex: none;
     gap: 7px;
     overflow-x: auto;
+    overflow-y: hidden;
     padding-bottom: 3px;
   }
 
@@ -385,11 +389,23 @@
 
   .student-nav-icon {
     width: auto;
-    font-size: 17px;
+  }
+
+  .student-sidebar-note {
+    display: none;
   }
 
   .student-sidebar-bottom {
-    display: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    margin-top: 10px;
+  }
+
+  .student-sidebar-bottom .student-user {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    padding-top: 10px;
   }
 
   .student-topbar {

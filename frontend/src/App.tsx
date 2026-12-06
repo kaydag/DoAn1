@@ -15,11 +15,25 @@ import Dashboard from './pages/Dashboard'
 import Learn from './pages/Learn'
 import GreenActions from './pages/GreenAction'
 import GreenActionDetail from './pages/GreenActionDetail'
+import Resources from './pages/Resources'
+import QuizLibrary from './pages/QuizLibrary'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
 import EditLesson from './pages/EditLesson'
 import LearningManagement from './pages/LearningManagement'
+
+// Temporary page until the real page is implemented.
+function StudentPlaceholder({ title }: { title: string }) {
+  return (
+    <div style={{ padding: '40px', maxWidth: '900px', margin: '0 auto' }}>
+      <h1 style={{ color: '#263E30', marginBottom: '12px' }}>{title}</h1>
+      <p style={{ color: '#788579', lineHeight: 1.6 }}>
+        This section is being prepared. Come back soon!
+      </p>
+    </div>
+  )
+}
 
 export default function App() {
   return (
@@ -35,9 +49,37 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<StudentLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
+
+              {/* Learning */}
+              <Route path="/learn" element={<Learn />} />
+
+              {/* Green actions */}
               <Route path="/green-actions/:id" element={<GreenActionDetail />} />
               <Route path="/green-actions" element={<GreenActions />} />
-              <Route path="/learn" element={<Learn />} />
+
+              {/* New student sections */}
+              <Route path="/resources-news" element={<Resources />} />
+              <Route
+                path="/leaderboard"
+                element={<StudentPlaceholder title="Leaderboard" />}
+              />
+              <Route path="/quizzes" element={<QuizLibrary />} />
+              <Route
+                path="/suggestions"
+                element={<StudentPlaceholder title="Suggestions" />}
+              />
+
+              {/* Student account */}
+              <Route
+                path="/profile"
+                element={<StudentPlaceholder title="My Profile" />}
+              />
+              <Route
+                path="/settings"
+                element={<StudentPlaceholder title="Settings" />}
+              />
+
+              {/* Existing scanner */}
               <Route path="/scanner" element={<Home />} />
             </Route>
           </Route>
