@@ -17,6 +17,9 @@ import GreenActions from './pages/GreenAction'
 import GreenActionDetail from './pages/GreenActionDetail'
 import Resources from './pages/Resources'
 import QuizLibrary from './pages/QuizLibrary'
+import QuizAttempt from './pages/QuizAttempt'
+import QuizResult from './pages/QuizResult'
+import QuizHistory from './pages/QuizHistory'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -57,13 +60,30 @@ export default function App() {
               <Route path="/green-actions/:id" element={<GreenActionDetail />} />
               <Route path="/green-actions" element={<GreenActions />} />
 
-              {/* New student sections */}
+              {/* Resources */}
               <Route path="/resources-news" element={<Resources />} />
+
+              {/* Quizzes */}
+              <Route path="/quizzes" element={<QuizLibrary />} />
+              <Route path="/quizzes/:quizId" element={<QuizAttempt />} />
+              <Route
+                path="/quizzes/:quizId/attempt/:attemptId"
+                element={<QuizAttempt />}
+              />
+              <Route
+                path="/quizzes/:quizId/result/:attemptId"
+                element={<QuizResult />}
+              />
+              <Route
+                path="/quizzes/:quizId/history"
+                element={<QuizHistory />}
+              />
+
+              {/* Other student sections */}
               <Route
                 path="/leaderboard"
                 element={<StudentPlaceholder title="Leaderboard" />}
               />
-              <Route path="/quizzes" element={<QuizLibrary />} />
               <Route
                 path="/suggestions"
                 element={<StudentPlaceholder title="Suggestions" />}
