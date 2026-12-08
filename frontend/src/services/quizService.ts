@@ -1,12 +1,5 @@
 
-/**
- * Quiz service
- *
- * The data structure follows the Supabase schema:
- * quizzes -> quiz_versions -> questions -> question_options
- *
- * Correct answers are intentionally excluded from student-facing data.
- */
+import { supabase } from '../lib/supabase'
 
 export type QuizStatus = 'draft' | 'published' | 'superseded'
 
@@ -25,7 +18,6 @@ export type ReviewStatus =
   | 'pending'
   | 'reviewed'
 
-/** Permanent quiz identity. */
 export type Quiz = {
   id: number
   lessonId: number | null
@@ -36,7 +28,6 @@ export type Quiz = {
   currentVersion: QuizVersion | null
 }
 
-/** A specific edition of a quiz. */
 export type QuizVersion = {
   id: number
   quizId: number
@@ -50,7 +41,6 @@ export type QuizVersion = {
   questions: QuizQuestion[]
 }
 
-/** A question belonging to one exact quiz version. */
 export type QuizQuestion = {
   id: number
   quizVersionId: number
@@ -78,7 +68,6 @@ export type QuestionImage = {
   displayOrder: number
 }
 
-/** One student's attempt, pinned to a specific version. */
 export type QuizAttempt = {
   id: number
   userId: string
@@ -94,7 +83,6 @@ export type QuizAttempt = {
   gradedAt: string | null
 }
 
-/** A student's saved answer. */
 export type QuizAnswer = {
   id: number
   attemptId: number
@@ -111,324 +99,359 @@ export type QuizAnswer = {
   feedback: string | null
 }
 
-/* ------------------------------------------------------------------
-   Mock data
-   ------------------------------------------------------------------ */
-
-const mockQuizVersions: QuizVersion[] = [
-  {
-    id: 102,
-    quizId: 12,
-    versionNumber: 2,
-    title: 'Understanding waste separation',
-    description:
-      'Check your understanding of recyclable materials and proper waste separation.',
-    passingScore: 70,
-    status: 'published',
-    createdAt: '2026-11-28T08:00:00.000Z',
-    publishedAt: '2026-12-01T08:00:00.000Z',
-    questions: [
-      {
-        id: 201,
-        quizVersionId: 102,
-        questionText:
-          'Which of these materials is commonly recyclable?',
-        questionType: 'multiple_choice',
-        displayOrder: 1,
-        points: 1,
-        isRequired: true,
-        options: [
-          {
-            id: 301,
-            questionId: 201,
-            optionText: 'Clean cardboard',
-            displayOrder: 1,
-          },
-          {
-            id: 302,
-            questionId: 201,
-            optionText: 'Used tissue paper',
-            displayOrder: 2,
-          },
-          {
-            id: 303,
-            questionId: 201,
-            optionText: 'Food scraps mixed with plastic',
-            displayOrder: 3,
-          },
-          {
-            id: 304,
-            questionId: 201,
-            optionText: 'Contaminated packaging',
-            displayOrder: 4,
-          },
-        ],
-        images: [],
-      },
-      {
-        id: 202,
-        quizVersionId: 102,
-        questionText:
-          'What should you generally do before placing a recyclable container in a recycling bin?',
-        questionType: 'multiple_choice',
-        displayOrder: 2,
-        points: 1,
-        isRequired: true,
-        options: [
-          {
-            id: 305,
-            questionId: 202,
-            optionText: 'Empty and clean it',
-            displayOrder: 1,
-          },
-          {
-            id: 306,
-            questionId: 202,
-            optionText: 'Fill it with other waste',
-            displayOrder: 2,
-          },
-          {
-            id: 307,
-            questionId: 202,
-            optionText: 'Leave leftover food inside',
-            displayOrder: 3,
-          },
-        ],
-        images: [],
-      },
-      {
-        id: 203,
-        quizVersionId: 102,
-        questionText:
-          'Recycling rules can differ depending on local facilities.',
-        questionType: 'true_false',
-        displayOrder: 3,
-        points: 1,
-        isRequired: true,
-        options: [
-          {
-            id: 308,
-            questionId: 203,
-            optionText: 'True',
-            displayOrder: 1,
-          },
-          {
-            id: 309,
-            questionId: 203,
-            optionText: 'False',
-            displayOrder: 2,
-          },
-        ],
-        images: [],
-      },
-      {
-        id: 204,
-        quizVersionId: 102,
-        questionText:
-          'In your own words, explain why separating waste correctly matters.',
-        questionType: 'short_answer',
-        displayOrder: 4,
-        points: 2,
-        isRequired: true,
-        options: [],
-        images: [],
-      },
-    ],
-  },
-]
-
-const mockQuizzes: Quiz[] = [
-  {
-    id: 12,
-    lessonId: 5,
-    createdAt: '2026-11-20T08:00:00.000Z',
-    archivedAt: null,
-    acceptingAttempts: true,
-    currentPublishedVersionId: 102,
-    currentVersion: mockQuizVersions[0],
-  },
-]
-
-const MOCK_USER_ID = '00000000-0000-4000-8000-000000000001'
-
-// Private grading data. Never include this in student-facing quiz responses.
-const mockCorrectAnswers: Record<number, number> = {
-  201: 301,
-  202: 305,
-  203: 308,
-}
-
-
 export type QuizQuestionFeedback = {
   questionId: number
   explanation: string
 }
 
-const mockQuestionFeedback: QuizQuestionFeedback[] = [
-  {
-    questionId: 201,
-    explanation:
-      'Clean cardboard is commonly recyclable. However, local recycling facilities may have different requirements.',
-  },
-  {
-    questionId: 202,
-    explanation:
-      'Emptying and cleaning containers helps prevent food residue from contaminating recyclable materials.',
-  },
-  {
-    questionId: 203,
-    explanation:
-      'Recycling rules depend on local facilities, collection systems, and available processing methods.',
-  },
-]
+/* ------------------------------------------------------------------
+   Database mapping helpers
+   ------------------------------------------------------------------ */
 
+function throwIfError(error: { message: string } | null) {
+  if (error) {
+    throw new Error(error.message)
+  }
+}
 
-const mockAttempts: QuizAttempt[] = [
-  {
-    id: 501,
-    userId: MOCK_USER_ID,
-    quizId: 12,
-    quizVersionId: 102,
-    quizTitleSnapshot: 'Understanding waste separation',
-    passingScoreSnapshot: 70,
-    status: 'in_progress',
-    score: null,
-    passed: null,
-    startedAt: '2026-12-05T09:00:00.000Z',
-    submittedAt: null,
-    gradedAt: null,
-  },
-]
+function mapAttempt(row: any): QuizAttempt {
+  return {
+    id: row.id,
+    userId: row.user_id ?? '',
+    quizId: row.quiz_id,
+    quizVersionId: row.quiz_version_id,
+    quizTitleSnapshot: row.quiz_title_snapshot,
+    passingScoreSnapshot: row.passing_score_snapshot,
+    status:
+      row.status === 'pending_review'
+        ? 'submitted'
+        : row.status,
+    score: row.score === null ? null : Number(row.score),
+    passed: row.passed,
+    startedAt: row.started_at,
+    submittedAt: row.submitted_at,
+    gradedAt: row.graded_at,
+  }
+}
 
-const mockAnswers: QuizAnswer[] = []
+function mapAnswer(row: any): QuizAnswer {
+  return {
+    id: row.id,
+    attemptId: row.attempt_id,
+    questionId: row.question_id,
+    quizVersionId: row.quiz_version_id,
+    selectedOptionId: row.selected_option_id,
+    answerText: row.answer_text,
+    questionTextSnapshot: row.question_text_snapshot,
+    questionTypeSnapshot: row.question_type_snapshot,
+    selectedOptionTextSnapshot: row.selected_option_text_snapshot,
+    maxPointsSnapshot: row.max_points_snapshot,
+    pointsAwarded:
+      row.points_awarded === null
+        ? null
+        : Number(row.points_awarded),
+    reviewStatus: row.review_status,
+    feedback: row.feedback,
+  }
+}
+
+/**
+ * Load a quiz version and all its student-visible questions,
+ * options, and images.
+ *
+ * Correct answers are never selected here.
+ */
+async function loadQuizVersion(row: any): Promise<QuizVersion> {
+  const { data: questionRows, error: questionError } = await supabase
+    .from('questions')
+    .select('*')
+    .eq('quiz_version_id', row.id)
+    .order('display_order')
+
+  throwIfError(questionError)
+
+  const questions = questionRows ?? []
+  const questionIds = questions.map(question => question.id)
+
+  let optionRows: any[] = []
+  let imageRows: any[] = []
+
+  if (questionIds.length > 0) {
+    const [optionsResult, imagesResult] = await Promise.all([
+      supabase
+        .from('question_options')
+        .select('*')
+        .in('question_id', questionIds)
+        .order('display_order'),
+
+      supabase
+        .from('question_images')
+        .select('*')
+        .in('question_id', questionIds)
+        .order('display_order'),
+    ])
+
+    throwIfError(optionsResult.error)
+    throwIfError(imagesResult.error)
+
+    optionRows = optionsResult.data ?? []
+    imageRows = imagesResult.data ?? []
+  }
+
+  return {
+    id: row.id,
+    quizId: row.quiz_id,
+    versionNumber: row.version_number,
+    title: row.title,
+    description: row.description,
+    passingScore: row.passing_score,
+    status: row.status,
+    createdAt: row.created_at,
+    publishedAt: row.published_at,
+
+    questions: questions.map(question => ({
+      id: question.id,
+      quizVersionId: question.quiz_version_id,
+      questionText: question.question_text,
+      questionType: question.question_type,
+      displayOrder: question.display_order,
+      points: question.points,
+      isRequired: question.is_required,
+
+      options: optionRows
+        .filter(option => option.question_id === question.id)
+        .map(option => ({
+          id: option.id,
+          questionId: option.question_id,
+          optionText: option.option_text,
+          displayOrder: option.display_order,
+        })),
+
+      images: imageRows
+        .filter(image => image.question_id === question.id)
+        .map(image => ({
+          id: image.id,
+          questionId: image.question_id,
+          storagePath: image.storage_path,
+          altText: image.alt_text,
+          displayOrder: image.display_order,
+        })),
+    })),
+  }
+}
 
 /* ------------------------------------------------------------------
-   Service functions
+   Student quiz library
    ------------------------------------------------------------------ */
 
 /** Get quizzes currently available to students. */
 export async function getQuizzes(): Promise<Quiz[]> {
-  await new Promise(resolve => setTimeout(resolve, 200))
+  const { data: quizRows, error } = await supabase
+    .from('quizzes')
+    .select('*')
+    .is('archived_at', null)
+    .eq('accepting_attempts', true)
+    .not('current_published_version_id', 'is', null)
+    .order('created_at', { ascending: false })
 
-  return mockQuizzes
-    .filter(
-      quiz =>
-        quiz.archivedAt === null &&
-        quiz.acceptingAttempts &&
-        quiz.currentVersion?.status === 'published'
-    )
-    .map(quiz => ({ ...quiz }))
+  throwIfError(error)
+
+  const quizzes = quizRows ?? []
+
+  const versionIds = quizzes
+    .map(quiz => quiz.current_published_version_id)
+    .filter((id): id is number => id !== null)
+
+  if (versionIds.length === 0) return []
+
+  const { data: versionRows, error: versionError } = await supabase
+    .from('quiz_versions')
+    .select('*')
+    .in('id', versionIds)
+    .eq('status', 'published')
+
+  throwIfError(versionError)
+
+  const versions = await Promise.all(
+    (versionRows ?? []).map(loadQuizVersion)
+  )
+
+  const versionMap = new Map(
+    versions.map(version => [version.id, version])
+  )
+
+  return quizzes
+    .map(quiz => ({
+      id: quiz.id,
+      lessonId: quiz.lesson_id,
+      createdAt: quiz.created_at,
+      archivedAt: quiz.archived_at,
+      acceptingAttempts: quiz.accepting_attempts,
+      currentPublishedVersionId: quiz.current_published_version_id,
+      currentVersion:
+        versionMap.get(quiz.current_published_version_id) ?? null,
+    }))
+    .filter(quiz => quiz.currentVersion !== null)
 }
 
 /** Get one quiz by its permanent identity ID. */
 export async function getQuizById(
   quizId: number
 ): Promise<Quiz | null> {
-  await new Promise(resolve => setTimeout(resolve, 150))
+  const { data: row, error } = await supabase
+    .from('quizzes')
+    .select('*')
+    .eq('id', quizId)
+    .maybeSingle()
 
-  const quiz = mockQuizzes.find(item => item.id === quizId)
+  throwIfError(error)
 
-  return quiz ? { ...quiz } : null
+  if (!row) return null
+
+  let currentVersion: QuizVersion | null = null
+
+  if (row.current_published_version_id !== null) {
+    const { data: versionRow, error: versionError } = await supabase
+      .from('quiz_versions')
+      .select('*')
+      .eq('id', row.current_published_version_id)
+      .eq('quiz_id', quizId)
+      .eq('status', 'published')
+      .maybeSingle()
+
+    throwIfError(versionError)
+
+    if (versionRow) {
+      currentVersion = await loadQuizVersion(versionRow)
+    }
+  }
+
+  return {
+    id: row.id,
+    lessonId: row.lesson_id,
+    createdAt: row.created_at,
+    archivedAt: row.archived_at,
+    acceptingAttempts: row.accepting_attempts,
+    currentPublishedVersionId: row.current_published_version_id,
+    currentVersion,
+  }
 }
+
+/* ------------------------------------------------------------------
+   Attempts and saved answers
+   ------------------------------------------------------------------ */
 
 /** Get the exact version pinned to an existing attempt. */
 export async function getQuizVersionForAttempt(
   attemptId: number
 ): Promise<QuizVersion | null> {
-  await new Promise(resolve => setTimeout(resolve, 150))
+  const { data: attempt, error: attemptError } = await supabase
+    .from('quiz_attempts')
+    .select('quiz_id, quiz_version_id')
+    .eq('id', attemptId)
+    .maybeSingle()
 
-  const attempt = mockAttempts.find(item => item.id === attemptId)
+  throwIfError(attemptError)
+
   if (!attempt) return null
 
-  const version = mockQuizVersions.find(
-    item =>
-      item.id === attempt.quizVersionId &&
-      item.quizId === attempt.quizId
-  )
+  const { data: versionRow, error: versionError } = await supabase
+    .from('quiz_versions')
+    .select('*')
+    .eq('id', attempt.quiz_version_id)
+    .eq('quiz_id', attempt.quiz_id)
+    .maybeSingle()
 
-  return version ? { ...version } : null
+  throwIfError(versionError)
+
+  if (!versionRow) return null
+
+  return loadQuizVersion(versionRow)
 }
 
-/** Get the student's mock attempt history. */
+/** Get the authenticated student's attempt history. */
 export async function getMyQuizAttempts(): Promise<QuizAttempt[]> {
-  await new Promise(resolve => setTimeout(resolve, 150))
+  const { data: authData, error: authError } =
+    await supabase.auth.getUser()
 
-  return mockAttempts.map(attempt => ({ ...attempt }))
+  throwIfError(authError)
+
+  const user = authData.user
+
+  if (!user) {
+    throw new Error('You must be logged in to view quiz attempts.')
+  }
+
+  const { data, error } = await supabase
+    .from('quiz_attempts')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('started_at', { ascending: false })
+
+  throwIfError(error)
+
+  return (data ?? []).map(mapAttempt)
 }
 
 /** Get saved answers belonging to one attempt. */
 export async function getQuizAnswers(
   attemptId: number
 ): Promise<QuizAnswer[]> {
-  await new Promise(resolve => setTimeout(resolve, 150))
+  const { data, error } = await supabase
+    .from('quiz_answers')
+    .select('*')
+    .eq('attempt_id', attemptId)
+    .order('created_at')
 
-  return mockAnswers
-    .filter(answer => answer.attemptId === attemptId)
-    .map(answer => ({ ...answer }))
+  throwIfError(error)
+
+  return (data ?? []).map(mapAnswer)
 }
-
-//whatever
-
 
 /** Get one attempt by ID. */
 export async function getQuizAttempt(
   attemptId: number
 ): Promise<QuizAttempt | null> {
-  await new Promise(resolve => setTimeout(resolve, 100))
+  const { data, error } = await supabase
+    .from('quiz_attempts')
+    .select('*')
+    .eq('id', attemptId)
+    .maybeSingle()
 
-  const attempt = mockAttempts.find(item => item.id === attemptId)
-  return attempt ? { ...attempt } : null
+  throwIfError(error)
+
+  return data ? mapAttempt(data) : null
 }
 
 /**
- * Start a new attempt, or reuse the student's existing unfinished attempt.
- * Every attempt is pinned to the currently published version at start time.
+ * Start a new attempt or resume an existing unfinished attempt.
+ * The database RPC pins the attempt to the published version.
+ *
+ * The optional userId parameter is retained for compatibility with
+ * the old service, but authentication is now handled by Supabase.
  */
 export async function startQuizAttempt(
   quizId: number,
-  userId: string = MOCK_USER_ID
+  _userId?: string
 ): Promise<QuizAttempt> {
-  await new Promise(resolve => setTimeout(resolve, 150))
-
-  const existingAttempt = mockAttempts.find(
-    attempt =>
-      attempt.quizId === quizId &&
-      attempt.userId === userId &&
-      attempt.status === 'in_progress'
+  const { data: attemptId, error } = await supabase.rpc(
+    'start_quiz_attempt',
+    { p_quiz_id: quizId }
   )
 
-  if (existingAttempt) return { ...existingAttempt }
+  throwIfError(error)
 
-  const quiz = mockQuizzes.find(item => item.id === quizId)
-
-  if (
-    !quiz ||
-    quiz.archivedAt !== null ||
-    !quiz.acceptingAttempts ||
-    !quiz.currentVersion ||
-    quiz.currentVersion.status !== 'published'
-  ) {
-    throw new Error('This quiz is currently unavailable.')
+  if (attemptId === null || attemptId === undefined) {
+    throw new Error('Could not start the quiz attempt.')
   }
 
-  const attempt: QuizAttempt = {
-    id: Math.max(0, ...mockAttempts.map(item => item.id)) + 1,
-    userId,
-    quizId: quiz.id,
-    quizVersionId: quiz.currentVersion.id,
-    quizTitleSnapshot: quiz.currentVersion.title,
-    passingScoreSnapshot: quiz.currentVersion.passingScore,
-    status: 'in_progress',
-    score: null,
-    passed: null,
-    startedAt: new Date().toISOString(),
-    submittedAt: null,
-    gradedAt: null,
+  const attempt = await getQuizAttempt(Number(attemptId))
+
+  if (!attempt) {
+    throw new Error('The new quiz attempt could not be loaded.')
   }
 
-  mockAttempts.push(attempt)
-
-  return { ...attempt }
+  return attempt
 }
 
 /** Save or update one answer in an unfinished attempt. */
@@ -438,197 +461,75 @@ export async function saveQuizAnswer(
   selectedOptionId: number | null,
   answerText: string | null
 ): Promise<QuizAnswer> {
-  await new Promise(resolve => setTimeout(resolve, 100))
+  const cleanedAnswer = answerText?.trim() || null
 
-  const attempt = mockAttempts.find(item => item.id === attemptId)
-
-  if (!attempt || attempt.status !== 'in_progress') {
-    throw new Error('This attempt is not available for editing.')
-  }
-
-  const version = mockQuizVersions.find(
-    item => item.id === attempt.quizVersionId
+  const { data: answerId, error } = await supabase.rpc(
+    'save_quiz_answer',
+    {
+      p_attempt_id: attemptId,
+      p_question_id: questionId,
+      p_selected_option_id: selectedOptionId,
+      p_answer_text: cleanedAnswer,
+    }
   )
 
-  const question = version?.questions.find(
-    item => item.id === questionId
-  )
+  throwIfError(error)
 
-  if (!question) {
-    throw new Error('Question not found in this quiz version.')
+  if (answerId === null || answerId === undefined) {
+    throw new Error('Could not save your answer.')
   }
 
-  if (
-    selectedOptionId !== null &&
-    !question.options.some(option => option.id === selectedOptionId)
-  ) {
-    throw new Error('Invalid answer option.')
-  }
+  const { data, error: answerError } = await supabase
+    .from('quiz_answers')
+    .select('*')
+    .eq('id', Number(answerId))
+    .single()
 
-  if (
-    question.questionType === 'short_answer' &&
-    selectedOptionId !== null
-  ) {
-    throw new Error('Short-answer questions require written answers.')
-  }
+  throwIfError(answerError)
 
-  if (
-    question.questionType !== 'short_answer' &&
-    answerText !== null
-  ) {
-    throw new Error('This question requires an option selection.')
-  }
-
-  const selectedOption = question.options.find(
-    option => option.id === selectedOptionId
-  )
-
-  const existingIndex = mockAnswers.findIndex(
-    answer =>
-      answer.attemptId === attemptId &&
-      answer.questionId === questionId
-  )
-
-  const answer: QuizAnswer = {
-    id:
-      existingIndex >= 0
-        ? mockAnswers[existingIndex].id
-        : Math.max(0, ...mockAnswers.map(item => item.id)) + 1,
-    attemptId,
-    questionId,
-    quizVersionId: attempt.quizVersionId,
-    selectedOptionId,
-    answerText: answerText?.trim() || null,
-    questionTextSnapshot: question.questionText,
-    questionTypeSnapshot: question.questionType,
-    selectedOptionTextSnapshot: selectedOption?.optionText ?? null,
-    maxPointsSnapshot: question.points,
-    pointsAwarded: null,
-    reviewStatus:
-      question.questionType === 'short_answer'
-        ? 'pending'
-        : 'not_required',
-    feedback: null,
-  }
-
-  if (existingIndex >= 0) {
-    mockAnswers[existingIndex] = answer
-  } else {
-    mockAnswers.push(answer)
-  }
-
-  return { ...answer }
+  return mapAnswer(data)
 }
 
 /** Submit an attempt and automatically grade objective questions. */
 export async function submitQuizAttempt(
   attemptId: number
 ): Promise<QuizAttempt> {
-  await new Promise(resolve => setTimeout(resolve, 150))
-
-  const attempt = mockAttempts.find(item => item.id === attemptId)
-
-  if (!attempt || attempt.status !== 'in_progress') {
-    throw new Error('This attempt cannot be submitted.')
-  }
-
-  const version = mockQuizVersions.find(
-    item => item.id === attempt.quizVersionId
+  const { error } = await supabase.rpc(
+    'submit_quiz_attempt',
+    { p_attempt_id: attemptId }
   )
 
-  if (!version) {
-    throw new Error('Quiz version not found.')
+  throwIfError(error)
+
+  const attempt = await getQuizAttempt(attemptId)
+
+  if (!attempt) {
+    throw new Error('The submitted attempt could not be loaded.')
   }
 
-  const answers = mockAnswers.filter(
-    answer => answer.attemptId === attemptId
-  )
-
-  // Check that every required question has an answer.
-  const unansweredRequired = version.questions.filter(question => {
-    if (!question.isRequired) return false
-
-    const answer = answers.find(
-      item => item.questionId === question.id
-    )
-
-    if (!answer) return true
-
-    return question.questionType === 'short_answer'
-      ? !answer.answerText?.trim()
-      : answer.selectedOptionId === null
-  })
-
-  if (unansweredRequired.length > 0) {
-    throw new Error(
-      `Please answer all required questions. ${unansweredRequired.length} remaining.`
-    )
-  }
-
-  let objectivePoints = 0
-  let objectiveMaxPoints = 0
-  let hasPendingReview = false
-
-  for (const answer of answers) {
-    const question = version.questions.find(
-      item => item.id === answer.questionId
-    )
-
-    if (!question) continue
-
-    if (question.questionType === 'short_answer') {
-      answer.pointsAwarded = null
-      answer.reviewStatus = 'pending'
-      hasPendingReview = true
-      continue
-    }
-
-    objectiveMaxPoints += answer.maxPointsSnapshot
-
-    const isCorrect =
-      answer.selectedOptionId === mockCorrectAnswers[answer.questionId]
-
-    answer.pointsAwarded = isCorrect ? answer.maxPointsSnapshot : 0
-    answer.reviewStatus = 'not_required'
-
-    if (isCorrect) {
-      objectivePoints += answer.maxPointsSnapshot
-    }
-  }
-
-  attempt.submittedAt = new Date().toISOString()
-
-  if (hasPendingReview) {
-    // Final score and pass/fail are not available until manual review.
-    attempt.status = 'submitted'
-    attempt.score = null
-    attempt.passed = null
-    attempt.gradedAt = null
-  } else {
-    attempt.status = 'graded'
-    attempt.score =
-      objectiveMaxPoints > 0
-        ? (objectivePoints / objectiveMaxPoints) * 100
-        : 0
-    attempt.passed = attempt.score >= attempt.passingScoreSnapshot
-    attempt.gradedAt = new Date().toISOString()
-  }
-
-  return { ...attempt }
+  return attempt
 }
 
-
-/** Get educational feedback for questions in a submitted attempt. */
+/**
+ * Get reviewer feedback for answers in a submitted attempt.
+ *
+ * The current database stores manual-review feedback in
+ * quiz_answers.feedback. General educational explanations are
+ * not yet stored in the database.
+ */
 export async function getQuizQuestionFeedback(
   attemptId: number
 ): Promise<QuizQuestionFeedback[]> {
-  await new Promise(resolve => setTimeout(resolve, 100))
+  const { data, error } = await supabase
+    .from('quiz_answers')
+    .select('question_id, feedback')
+    .eq('attempt_id', attemptId)
+    .not('feedback', 'is', null)
 
-  const attempt = mockAttempts.find(item => item.id === attemptId)
+  throwIfError(error)
 
-  if (!attempt || attempt.status === 'in_progress') {
-    throw new Error('Feedback is only available after submission.')
-  }
-
-  return mockQuestionFeedback.map(item => ({ ...item }))
+  return (data ?? []).map(answer => ({
+    questionId: answer.question_id,
+    explanation: answer.feedback ?? '',
+  }))
 }

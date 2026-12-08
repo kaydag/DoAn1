@@ -25,6 +25,8 @@ import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
 import EditLesson from './pages/EditLesson'
 import LearningManagement from './pages/LearningManagement'
+import QuizManagement from './pages/QuizManagement'
+import AdminQuizEditor from './pages/AdminQuizEditor'
 
 // Temporary page until the real page is implemented.
 function StudentPlaceholder({ title }: { title: string }) {
@@ -114,6 +116,9 @@ export default function App() {
                 element={<EditLesson />}
               />
               <Route path="/admin/learning" element={<LearningManagement />} />
+              <Route path="/admin/quizzes" element={<QuizManagement />} />
+              <Route path="/admin/quizzes/new" element={<AdminQuizEditor />} />
+              <Route path="/admin/quizzes/:id/edit" element={<AdminQuizEditor />} />
             </Route>
           </Route>
         </Routes>
