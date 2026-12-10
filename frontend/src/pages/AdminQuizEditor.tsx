@@ -152,7 +152,16 @@ export default function AdminQuizEditor() {
   >([])
   const [lessonsLoading, setLessonsLoading] = useState(true)
 
-  const isDraft = editor?.versionStatus === 'draft'
+const isPendingReview = editor?.reviewStatus === 'pending'
+const isRejected = editor?.reviewStatus === 'rejected'
+
+const isEditableDraft =
+  editor?.versionStatus === 'draft' &&
+  (editor.reviewStatus === 'not_submitted' ||
+    editor.reviewStatus === 'approved')
+
+const canApproveAndPublish =
+  editor?.versionStatus === 'draft' && isPendingReview
 
   const hasUnsavedChanges = editor
   ? title.trim() !== editor.title ||
@@ -506,7 +515,7 @@ export default function AdminQuizEditor() {
   }
 
   async function persistQuizDetails() {
-    if (!editor || !isDraft) {
+    if (!editor || !isEditableDraft) {
       throw new Error('This quiz version cannot be edited.')
     }
 
@@ -536,7 +545,7 @@ export default function AdminQuizEditor() {
   }
 
   async function persistQuestions() {
-    if (!editor || !isDraft) {
+    if (!editor || !isEditableDraft) {
       throw new Error('This quiz version cannot be edited.')
     }
 
@@ -644,7 +653,7 @@ export default function AdminQuizEditor() {
   }
 
   async function handleSaveAllChanges() {
-    if (!editor || !isDraft) return
+    if (!editor || !isEditableDraft) return
 
     try {
       setSaving(true)
@@ -665,7 +674,7 @@ export default function AdminQuizEditor() {
   }
 
   async function handlePublishQuiz() {
-  if (!editor || !isDraft || hasUnsavedChanges || saving || savingQuestions) {
+  if (!editor || !isEditableDraft || hasUnsavedChanges || saving || savingQuestions) {
     return
   }
 
@@ -705,6 +714,38 @@ export default function AdminQuizEditor() {
   } catch (err) {
     setError(
       err instanceof Error ? err.message : 'Could not publish quiz.'
+    )
+  } finally {
+    setSaving(false)
+  }
+}
+
+async function handleApproveAndPublish() {
+  if (!editor || !canApproveAndPublish || saving || savingQuestions) {
+    return
+  }
+
+  const confirmed = window.confirm(
+    'Approve and publish this student submission? Students will be able to access the published quiz.'
+  )
+
+  if (!confirmed) return
+
+  try {
+    setSaving(true)
+    setError('')
+    setSuccess('')
+
+    await publishAdminQuizVersion(editor.quizId, editor.versionId)
+
+    await loadSelectedVersion()
+
+    setSuccess('Student quiz approved and published successfully!')
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : 'Could not approve and publish this quiz.'
     )
   } finally {
     setSaving(false)
@@ -758,7 +799,7 @@ async function handleSelectVersion(versionId: number) {
 }
 
 async function handleCreateDraft() {
-  if (!editor || isDraft || saving) return
+  if (!editor || isEditableDraft || saving) return
 
   const existingDraft = editor.versions.find(
     (version) => version.status === 'draft'
@@ -832,7 +873,7 @@ async function handleArchiveQuiz() {
 
 
 async function handleDeleteDraft() {
-  if (!editor || !isDraft || saving) return
+  if (!editor || !isEditableDraft || saving) return
 
   const confirmed = window.confirm(
     `Delete draft version ${editor.versionNumber}? This cannot be undone. Published and superseded versions will not be affected.`
@@ -862,7 +903,7 @@ async function handleDeleteDraft() {
 }
 
   async function handleSaveQuestions() {
-    if (!editor || !isDraft) return
+    if (!editor || !isEditableDraft) return
 
     try {
       setSavingQuestions(true)
@@ -1027,7 +1068,7 @@ async function handleDeleteDraft() {
             <button
                 className="quiz-editor-save"
                 onClick={isCreateMode ? handleCreateQuiz : handleSaveAllChanges}
-                disabled={saving || savingQuestions || (!isCreateMode && !isDraft)}
+                disabled={saving || savingQuestions || (!isCreateMode && !isEditableDraft)}
             >
                 {saving
                 ? isCreateMode
@@ -1040,24 +1081,24 @@ async function handleDeleteDraft() {
 
                 {!isCreateMode && editor && (
   <>
-    {!isDraft &&
-      (editor.versionStatus === 'published' ||
-        editor.versionStatus === 'superseded') && (
-        <button
-          type="button"
-          className="quiz-editor-create-draft"
-          onClick={handleCreateDraft}
-          disabled={
-            saving ||
-            savingQuestions ||
-            editor.versions.some((v) => v.status === 'draft')
-          }
-        >
-          Create draft from this version
-        </button>
-      )}
+      {!isEditableDraft &&
+        (editor.versionStatus === 'published' ||
+          editor.versionStatus === 'superseded') && (
+          <button
+            type="button"
+            className="quiz-editor-create-draft"
+            onClick={handleCreateDraft}
+            disabled={
+              saving ||
+              savingQuestions ||
+              editor.versions.some((v) => v.status === 'draft')
+            }
+          >
+            Create draft from this version
+          </button>
+        )}
 
-        {isDraft && (
+        {isEditableDraft && (
         <button
             type="button"
             className="quiz-editor-delete-draft"
@@ -1081,7 +1122,7 @@ async function handleDeleteDraft() {
     </>
     )}
 
-    {!isCreateMode && isDraft && (
+    {!isCreateMode && isEditableDraft && (
         <div className="quiz-editor-publish-group">
         <button
             type="button"
@@ -1103,10 +1144,22 @@ async function handleDeleteDraft() {
         </small>
         </div>
     )}
+
+        {!isCreateMode && canApproveAndPublish && (
+      <button
+        type="button"
+        className="quiz-editor-publish"
+        onClick={handleApproveAndPublish}
+        disabled={saving || savingQuestions}
+      >
+        {saving ? 'Processing...' : 'Approve & Publish'}
+      </button>
+    )}
+
     </div>
       </header>
 
-      {!isCreateMode && isDraft && (
+      {!isCreateMode && isEditableDraft && (
         <div className="quiz-editor-save-explanation">
           <strong>Save all changes</strong> saves quiz information, questions,
           and selected images together. You can also save questions separately
@@ -1124,12 +1177,28 @@ async function handleDeleteDraft() {
         </div>
       )}
 
-      {!isCreateMode && !isDraft && (
-        <div className="quiz-editor-readonly-notice">
-          This version is not a draft. It is read-only. Create a new draft
-          version before making changes.
-        </div>
-      )}
+      {!isCreateMode && isPendingReview && (
+  <div className="quiz-editor-readonly-notice">
+    <strong>Pending review.</strong> This quiz has been submitted by a
+    student and is read-only until it is approved or rejected.
+  </div>
+)}
+
+{!isCreateMode && isRejected && (
+  <div className="quiz-editor-readonly-notice">
+    <strong>Quiz rejected.</strong> This version is read-only.
+  </div>
+)}
+
+{!isCreateMode &&
+  !isEditableDraft &&
+  !isPendingReview &&
+  !isRejected && (
+    <div className="quiz-editor-readonly-notice">
+      This version is not an editable draft. Create a new draft
+      version before making changes.
+    </div>
+  )}
 
       <div className={`quiz-editor-layout ${!isCreateMode ? 'has-question-nav' : ''}`}>
         {!isCreateMode && (
@@ -1139,7 +1208,7 @@ async function handleDeleteDraft() {
                 <h2>Questions</h2>
                 <p>{questions.length} total</p>
               </div>
-              {isDraft && (
+              {isEditableDraft && (
                 <button
                   type="button"
                   className="quiz-editor-nav-add"
@@ -1183,7 +1252,7 @@ async function handleDeleteDraft() {
               </div>
             )}
 
-            {isDraft && (
+            {isEditableDraft && (
               <button
                 type="button"
                 className="quiz-editor-nav-add-full"
@@ -1211,7 +1280,7 @@ async function handleDeleteDraft() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Enter quiz title"
-                disabled={!isCreateMode && !isDraft}
+                disabled={!isCreateMode && !isEditableDraft}
               />
             </div>
 
@@ -1223,7 +1292,7 @@ async function handleDeleteDraft() {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe what students will learn..."
                 rows={4}
-                disabled={!isCreateMode && !isDraft}
+                disabled={!isCreateMode && !isEditableDraft}
               />
             </div>
           </section>
@@ -1239,7 +1308,7 @@ async function handleDeleteDraft() {
                   </p>
                 </div>
 
-                {isDraft && (
+                {isEditableDraft && (
                   <button
                     type="button"
                     className="quiz-editor-add-question"
@@ -1254,7 +1323,7 @@ async function handleDeleteDraft() {
                 <div className="quiz-editor-empty">
                   <h3>No questions yet</h3>
                   <p>Add your first question to start building this quiz.</p>
-                  {isDraft && (
+                  {isEditableDraft && (
                     <button
                       type="button"
                       className="quiz-editor-add-question"
@@ -1300,7 +1369,7 @@ async function handleDeleteDraft() {
                             </span>
                           </button>
 
-                          {isDraft && (
+                          {isEditableDraft && (
                             <button
                               type="button"
                               className="quiz-editor-remove-question"
@@ -1329,7 +1398,7 @@ async function handleDeleteDraft() {
                                 }
                                 placeholder="Write your question here..."
                                 rows={3}
-                                disabled={!isDraft}
+                                disabled={!isEditableDraft}
                               />
                             </div>
 
@@ -1347,7 +1416,7 @@ async function handleDeleteDraft() {
                                       e.target.value as AdminQuestionType
                                     )
                                   }
-                                  disabled={!isDraft}
+                                  disabled={!isEditableDraft}
                                 >
                                   <option value="multiple_choice">
                                     Multiple choice
@@ -1372,7 +1441,7 @@ async function handleDeleteDraft() {
                                       points: Number(e.target.value),
                                     })
                                   }
-                                  disabled={!isDraft}
+                                  disabled={!isEditableDraft}
                                 />
                               </div>
                             </div>
@@ -1386,7 +1455,7 @@ async function handleDeleteDraft() {
                                     isRequired: e.target.checked,
                                   })
                                 }
-                                disabled={!isDraft}
+                                disabled={!isEditableDraft}
                               />
                               Required question
                             </label>
@@ -1425,7 +1494,7 @@ async function handleDeleteDraft() {
                                           optionIndex
                                         )
                                       }
-                                      disabled={!isDraft}
+                                      disabled={!isEditableDraft}
                                       aria-label={`Mark option ${optionIndex + 1} as correct`}
                                     />
 
@@ -1440,7 +1509,7 @@ async function handleDeleteDraft() {
                                         )
                                       }
                                       placeholder={`Option ${optionIndex + 1}`}
-                                      disabled={!isDraft}
+                                      disabled={!isEditableDraft}
                                     />
 
                                     {option.isCorrect && (
@@ -1449,7 +1518,7 @@ async function handleDeleteDraft() {
                                       </span>
                                     )}
 
-                                    {isDraft &&
+                                    {isEditableDraft &&
                                       question.questionType === 'multiple_choice' && (
                                         <button
                                           type="button"
@@ -1468,7 +1537,7 @@ async function handleDeleteDraft() {
                                   </div>
                                 ))}
 
-                                {isDraft &&
+                                {isEditableDraft &&
                                   question.questionType === 'multiple_choice' && (
                                     <button
                                       type="button"
@@ -1509,7 +1578,7 @@ async function handleDeleteDraft() {
                                           {image.altText || 'Question image'}
                                         </span>
 
-                                        {isDraft && (
+                                        {isEditableDraft && (
                                           <button
                                             type="button"
                                             className="quiz-editor-remove-image"
@@ -1545,14 +1614,14 @@ async function handleDeleteDraft() {
                                         pendingImageAltText: '',
                                       })
                                     }
-                                    disabled={!isDraft}
+                                    disabled={!isEditableDraft}
                                   >
                                     Remove selection
                                   </button>
                                 </div>
                               )}
 
-                              {isDraft && (
+                              {isEditableDraft && (
                                 <div className="quiz-editor-image-upload">
                                   <label
                                     htmlFor={`question-image-${question.clientId}`}
@@ -1600,7 +1669,7 @@ async function handleDeleteDraft() {
                 </div>
               )}
 
-              {isDraft && questions.length > 0 && (
+              {isEditableDraft && questions.length > 0 && (
                 <div className="quiz-editor-question-actions">
                   <button
                     type="button"
@@ -1638,7 +1707,7 @@ async function handleDeleteDraft() {
                 max="100"
                 value={passingScore}
                 onChange={(e) => setPassingScore(Number(e.target.value))}
-                disabled={!isCreateMode && !isDraft}
+                disabled={!isCreateMode && !isEditableDraft}
               />
             </div>
 
@@ -1648,7 +1717,7 @@ async function handleDeleteDraft() {
                 id="lesson-id"
                 value={lessonId}
                 onChange={(e) => setLessonId(e.target.value)}
-                disabled={lessonsLoading || (!isCreateMode && !isDraft)}
+                disabled={lessonsLoading || (!isCreateMode && !isEditableDraft)}
               >
                 <option value="">
                   {lessonsLoading

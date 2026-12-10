@@ -20,6 +20,8 @@ import QuizLibrary from './pages/QuizLibrary'
 import QuizAttempt from './pages/QuizAttempt'
 import QuizResult from './pages/QuizResult'
 import QuizHistory from './pages/QuizHistory'
+import MyQuizzes from './pages/MyQuizzes'
+import StudentQuizEditor from './pages/StudentQuizEditor'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -80,6 +82,11 @@ export default function App() {
                 path="/quizzes/:quizId/history"
                 element={<QuizHistory />}
               />
+
+              {/* Student quiz authoring */}
+              <Route path="/my-quizzes" element={<MyQuizzes />} />
+              <Route path="/my-quizzes/new" element={<StudentQuizEditor />} />
+              <Route path="/my-quizzes/:id/edit" element={<StudentQuizEditor />} />
 
               {/* Other student sections */}
               <Route

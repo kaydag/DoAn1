@@ -12,6 +12,7 @@ import type {
   AdminQuizQuery,
   AdminQuizStats,
   AdminQuizStatus,
+  AdminQuizReviewStatus,
 } from '../services/adminQuizService'
 
 import '../styles/QuizManagement.css'
@@ -45,6 +46,22 @@ function getStatusLabel(status: AdminQuizStatus): string {
   if (status === 'published') return 'Published'
   if (status === 'draft') return 'Draft'
   return 'Archived'
+}
+
+function getReviewStatusLabel(
+  status: AdminQuizReviewStatus
+): string {
+  switch (status) {
+    case 'pending':
+      return 'Pending review'
+    case 'approved':
+      return 'Approved'
+    case 'rejected':
+      return 'Changes requested'
+    case 'not_submitted':
+    default:
+      return 'Not submitted'
+  }
 }
 
 // ========================================
@@ -87,6 +104,7 @@ export default function QuizManagement() {
         getAdminQuizzes(query),
         getAdminQuizStats(),
       ])
+      
 
       setQuizzes(quizResponse.data)
       setTotal(quizResponse.total)
@@ -146,7 +164,7 @@ export default function QuizManagement() {
         <div>
           <h1>Quiz Management</h1>
           <p>
-            Create, organize and manage educational quizzes.
+            Create, organize, review and manage educational quizzes.
           </p>
         </div>
 
@@ -207,7 +225,7 @@ export default function QuizManagement() {
           <div>
             <h2>All Quizzes</h2>
             <p>
-              Manage quiz content and publication status.
+              Manage quiz content, review submissions and publication status.
             </p>
           </div>
 
@@ -237,7 +255,7 @@ export default function QuizManagement() {
               )
             }
           >
-            <option value="all">All statuses</option>
+            <option value="all">All publication statuses</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
             <option value="archived">Archived</option>
@@ -254,7 +272,8 @@ export default function QuizManagement() {
                 <th>VERSION</th>
                 <th>QUESTIONS</th>
                 <th>PASSING SCORE</th>
-                <th>STATUS</th>
+                <th>PUBLICATION</th>
+                <th>REVIEW</th>
                 <th>CREATED</th>
                 <th>ACTION</th>
               </tr>
@@ -264,14 +283,14 @@ export default function QuizManagement() {
 
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="quiz-message">
+                  <td colSpan={8} className="quiz-message">
                     Loading quizzes...
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={8}
                     className="quiz-message quiz-error"
                   >
                     {error}
@@ -282,55 +301,72 @@ export default function QuizManagement() {
                 </tr>
               ) : quizzes.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="quiz-message">
+                  <td colSpan={8} className="quiz-message">
                     No quizzes found.
                   </td>
                 </tr>
               ) : (
-                quizzes.map((quiz) => (
-                  <tr key={quiz.id}>
+                quizzes.map((quiz) => {
+                  const isPending = quiz.reviewStatus === 'pending'
 
-                    <td>
-                      <div className="quiz-title-cell">
-                        <strong>{quiz.title}</strong>
-                        <span>
-                          {quiz.description || 'No description'}
+                  return (
+                    <tr key={quiz.id}>
+
+                      <td>
+                        <div className="quiz-title-cell">
+                          <strong>{quiz.title}</strong>
+                          <span>
+                            {quiz.description || 'No description'}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td>
+                        {quiz.versionNumber
+                          ? `v${quiz.versionNumber}`
+                          : '—'}
+                      </td>
+
+                      <td>{quiz.questionCount}</td>
+
+                      <td>{quiz.passingScore}%</td>
+
+                      {/* Publication status */}
+                      <td>
+                        <span
+                          className={`quiz-status status-${quiz.status}`}
+                        >
+                          <span />
+                          {getStatusLabel(quiz.status)}
                         </span>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td>
-                      {quiz.versionNumber
-                        ? `v${quiz.versionNumber}`
-                        : '—'}
-                    </td>
+                      {/* Review status */}
+                      <td>
+                        <span
+                          className={`quiz-review-status review-${quiz.reviewStatus}`}
+                        >
+                          {isPending && <span className="review-indicator" />}
+                          {getReviewStatusLabel(quiz.reviewStatus)}
+                        </span>
+                      </td>
 
-                    <td>{quiz.questionCount}</td>
+                      <td>{formatDate(quiz.createdAt)}</td>
 
-                    <td>{quiz.passingScore}%</td>
+                      <td>
+                        <button
+                          className={`quiz-action-button ${
+                            isPending ? 'quiz-review-button' : ''
+                          }`}
+                          onClick={() => handleEditQuiz(quiz.id)}
+                        >
+                          {isPending ? 'Review' : 'Manage'}
+                        </button>
+                      </td>
 
-                    <td>
-                      <span
-                        className={`quiz-status status-${quiz.status}`}
-                      >
-                        <span />
-                        {getStatusLabel(quiz.status)}
-                      </span>
-                    </td>
-
-                    <td>{formatDate(quiz.createdAt)}</td>
-
-                    <td>
-                      <button
-                        className="quiz-action-button"
-                        onClick={() => handleEditQuiz(quiz.id)}
-                      >
-                        Manage
-                      </button>
-                    </td>
-
-                  </tr>
-                ))
+                    </tr>
+                  )
+                })
               )}
 
             </tbody>

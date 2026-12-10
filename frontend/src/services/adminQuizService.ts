@@ -1,4 +1,3 @@
-
 import { supabase } from '../lib/supabase'
 
 // ========================================
@@ -6,6 +5,14 @@ import { supabase } from '../lib/supabase'
 // ========================================
 
 export type AdminQuizStatus = 'published' | 'draft' | 'archived'
+
+export type AdminQuizReviewStatus =
+  | 'not_submitted'
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+
+export type AdminQuizModerationStatus = 'active' | 'suspended'
 
 export type AdminQuiz = {
   id: number
@@ -20,6 +27,10 @@ export type AdminQuiz = {
   acceptingAttempts: boolean
   createdAt: string
   archivedAt: string | null
+  reviewStatus: AdminQuizReviewStatus
+  createdBy: string | null
+  moderationStatus: AdminQuizModerationStatus
+  suspensionReason: string | null
 }
 
 export type AdminQuizStats = {
@@ -62,6 +73,10 @@ type QuizRow = {
   archived_at: string | null
   accepting_attempts: boolean
   current_published_version_id: number | null
+  created_by: string | null
+  moderation_status: AdminQuizModerationStatus
+  suspension_reason: string | null
+  creator_role: string | null
 }
 
 type QuizVersionRow = {
@@ -72,7 +87,10 @@ type QuizVersionRow = {
   description: string | null
   passing_score: number
   status: string
+  review_status: AdminQuizReviewStatus
   created_at: string
+  created_by: string | null
+  creator_role: string | null
 }
 
 type QuestionRow = {
@@ -88,6 +106,68 @@ function throwSupabaseError(error: { message: string }) {
   throw new Error(error.message)
 }
 
+/**
+ * Admins may edit only approved draft versions.
+ *
+ * This prevents the ordinary admin editor from modifying:
+ * - Published versions
+ * - Superseded versions
+ * - Student drafts that have not been submitted
+ * - Pending student submissions
+ * - Rejected student submissions
+ *
+ * Archived and suspended quizzes are also read-only here.
+ */
+async function assertAdminEditableVersion(
+  quizId: number,
+  versionId: number
+): Promise<void> {
+  const { data: version, error: versionError } = await supabase
+    .from('quiz_versions')
+    .select('id, quiz_id, status, review_status')
+    .eq('id', versionId)
+    .eq('quiz_id', quizId)
+    .maybeSingle()
+
+  if (versionError) throwSupabaseError(versionError)
+
+  console.log('[Admin quiz edit] Version:', version)
+
+  if (!version) {
+    throw new Error('Quiz version not found.')
+  }
+
+  const { data: quiz, error: quizError } = await supabase
+    .from('quizzes')
+    .select('id, archived_at, moderation_status')
+    .eq('id', quizId)
+    .maybeSingle()
+
+  if (quizError) throwSupabaseError(quizError)
+
+  console.log('[Admin quiz edit] Quiz:', quiz)
+
+  if (!quiz) {
+    throw new Error('Quiz not found.')
+  }
+
+  if (version.status !== 'draft') {
+    throw new Error(`Cannot edit: version status is "${version.status}", not "draft".`)
+  }
+
+  if (version.review_status !== 'approved') {
+    throw new Error(`Cannot edit: review status is "${version.review_status}", not "approved".`)
+  }
+
+  if (quiz.archived_at) {
+    throw new Error('Archived quizzes cannot be edited.')
+  }
+
+  if (quiz.moderation_status === 'suspended') {
+    throw new Error('Suspended quizzes cannot be edited.')
+  }
+}
+
 // ========================================
 // FETCH QUIZ DATA
 // ========================================
@@ -96,7 +176,17 @@ async function fetchQuizData() {
   const { data: quizData, error: quizError } = await supabase
     .from('quizzes')
     .select(
-      'id, lesson_id, created_at, archived_at, accepting_attempts, current_published_version_id'
+      `
+        id,
+        lesson_id,
+        created_at,
+        archived_at,
+        accepting_attempts,
+        current_published_version_id,
+        created_by,
+        moderation_status,
+        suspension_reason
+      `
     )
     .order('created_at', { ascending: false })
 
@@ -115,27 +205,92 @@ async function fetchQuizData() {
   const { data: versionData, error: versionError } = await supabase
     .from('quiz_versions')
     .select(
-      'id, quiz_id, version_number, title, description, passing_score, status, created_at'
+      `
+        id,
+        quiz_id,
+        version_number,
+        title,
+        description,
+        passing_score,
+        status,
+        review_status,
+        created_at,
+        created_by
+      `
     )
-    .in('quiz_id', quizzes.map((quiz) => quiz.id))
+    .in(
+      'quiz_id',
+      quizzes.map((quiz) => quiz.id)
+    )
     .order('version_number', { ascending: false })
 
   if (versionError) throwSupabaseError(versionError)
 
-  const versions = (versionData ?? []) as QuizVersionRow[]
+  const rawVersions = versionData ?? []
 
-  if (versions.length === 0) {
+  if (rawVersions.length === 0) {
     return {
       quizzes,
-      versions,
+      versions: [] as QuizVersionRow[],
       questions: [] as QuestionRow[],
     }
   }
 
+  // Look up both quiz creators and version creators.
+  const creatorIds = [
+    ...new Set(
+      [
+        ...quizzes.map((quiz) => quiz.created_by),
+        ...rawVersions.map((version) => version.created_by),
+      ].filter((id): id is string => id !== null)
+    ),
+  ]
+
+  let roleMap = new Map<string, string>()
+
+  if (creatorIds.length > 0) {
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, role')
+      .in('id', creatorIds)
+
+    if (profileError) throwSupabaseError(profileError)
+
+    roleMap = new Map(
+      (profileData ?? []).map((profile) => [
+        profile.id,
+        profile.role,
+      ])
+    )
+  }
+
+  // Map each quiz ID to the role of its original creator.
+  const quizCreatorRoleMap = new Map(
+    quizzes.map((quiz) => [
+      quiz.id,
+      quiz.created_by
+        ? roleMap.get(quiz.created_by) ?? null
+        : null,
+    ])
+  )
+
+  // Resolve version creator roles.
+  // Older versions may have no created_by, so fall back to the quiz creator.
+  const versions: QuizVersionRow[] = rawVersions.map((version) => ({
+    ...version,
+    review_status: version.review_status ?? 'not_submitted',
+    creator_role: version.created_by
+      ? roleMap.get(version.created_by) ?? null
+      : quizCreatorRoleMap.get(version.quiz_id) ?? null,
+  })) as QuizVersionRow[]
+
   const { data: questionData, error: questionError } = await supabase
     .from('questions')
     .select('id, quiz_version_id')
-    .in('quiz_version_id', versions.map((version) => version.id))
+    .in(
+      'quiz_version_id',
+      versions.map((version) => version.id)
+    )
 
   if (questionError) throwSupabaseError(questionError)
 
@@ -154,7 +309,7 @@ function mapAdminQuiz(
   quiz: QuizRow,
   versions: QuizVersionRow[],
   questions: QuestionRow[]
-): AdminQuiz {
+): AdminQuiz | null {
   const quizVersions = versions.filter(
     (version) => version.quiz_id === quiz.id
   )
@@ -163,11 +318,29 @@ function mapAdminQuiz(
     (version) => version.id === quiz.current_published_version_id
   )
 
-  const latestDraft = quizVersions
-    .filter((version) => version.status === 'draft')
+  const pendingDraft = quizVersions.find(
+    (version) =>
+      version.status === 'draft' &&
+      version.review_status === 'pending'
+  )
+
+  // Admin-created drafts are approved and do not need student review.
+  const adminDraft = quizVersions
+    .filter(
+      (version) =>
+        version.status === 'draft' &&
+        version.review_status === 'approved'
+    )
     .sort((a, b) => b.version_number - a.version_number)[0]
 
-  const displayedVersion = publishedVersion ?? latestDraft
+  // Never display a student's private, unsubmitted draft.
+  const displayedVersion =
+    pendingDraft ?? adminDraft ?? publishedVersion
+
+  // Hide active quiz identities with no admin-visible version.
+  if (!displayedVersion && !quiz.archived_at) {
+    return null
+  }
 
   const questionCount = displayedVersion
     ? questions.filter(
@@ -197,6 +370,10 @@ function mapAdminQuiz(
     acceptingAttempts: quiz.accepting_attempts,
     createdAt: quiz.created_at,
     archivedAt: quiz.archived_at,
+    reviewStatus: displayedVersion?.review_status ?? 'not_submitted',
+    createdBy: quiz.created_by,
+    moderationStatus: quiz.moderation_status,
+    suspensionReason: quiz.suspension_reason,
   }
 }
 
@@ -207,29 +384,37 @@ function mapAdminQuiz(
 export async function getAdminQuizStats(): Promise<AdminQuizStats> {
   const { quizzes, versions, questions } = await fetchQuizData()
 
-  const activeQuizzes = quizzes.filter(
-    (quiz) => !quiz.archived_at
+  const visibleQuizzes = quizzes
+    .map((quiz) => mapAdminQuiz(quiz, versions, questions))
+    .filter((quiz): quiz is AdminQuiz => quiz !== null)
+
+  const activeQuizzes = visibleQuizzes.filter(
+    (quiz) => !quiz.archivedAt
   )
 
   const publishedQuizzes = activeQuizzes.filter(
-    (quiz) => quiz.current_published_version_id !== null
-  )
-
-  const draftQuizIds = new Set(
-    versions
-      .filter((version) => version.status === 'draft')
-      .map((version) => version.quiz_id)
+    (quiz) => quiz.status === 'published'
   )
 
   const draftQuizzes = activeQuizzes.filter(
-    (quiz) => draftQuizIds.has(quiz.id)
+    (quiz) => quiz.status === 'draft'
   )
+
+  const visibleVersionIds = new Set(
+    activeQuizzes
+      .map((quiz) => quiz.versionId)
+      .filter((id): id is number => id !== null)
+  )
+
+  const totalQuestions = questions.filter((question) =>
+    visibleVersionIds.has(question.quiz_version_id)
+  ).length
 
   return {
     totalQuizzes: activeQuizzes.length,
     publishedQuizzes: publishedQuizzes.length,
     draftQuizzes: draftQuizzes.length,
-    totalQuestions: questions.length,
+    totalQuestions,
   }
 }
 
@@ -249,9 +434,9 @@ export async function getAdminQuizzes(
 
   const { quizzes, versions, questions } = await fetchQuizData()
 
-  let filtered = quizzes.map((quiz) =>
-    mapAdminQuiz(quiz, versions, questions)
-  )
+  let filtered = quizzes
+    .map((quiz) => mapAdminQuiz(quiz, versions, questions))
+    .filter((quiz): quiz is AdminQuiz => quiz !== null)
 
   const normalizedSearch = search.trim().toLowerCase()
 
@@ -276,6 +461,7 @@ export async function getAdminQuizzes(
   const total = filtered.length
   const safePageSize = Math.max(1, pageSize)
   const totalPages = Math.ceil(total / safePageSize)
+
   const safePage = Math.min(
     Math.max(1, page),
     Math.max(1, totalPages)
@@ -318,7 +504,7 @@ export async function createAdminQuiz(
   const title = input.title.trim()
 
   if (!title) {
-    throw new Error('Quiz title is required')
+    throw new Error('Quiz title is required.')
   }
 
   if (
@@ -326,7 +512,15 @@ export async function createAdminQuiz(
     input.passingScore < 0 ||
     input.passingScore > 100
   ) {
-    throw new Error('Passing score must be between 0 and 100')
+    throw new Error('Passing score must be between 0 and 100.')
+  }
+
+  if (
+    input.lessonId !== undefined &&
+    input.lessonId !== null &&
+    (!Number.isInteger(input.lessonId) || input.lessonId <= 0)
+  ) {
+    throw new Error('Invalid lesson ID.')
   }
 
   const { data: quizData, error: quizError } = await supabase
@@ -336,7 +530,17 @@ export async function createAdminQuiz(
       accepting_attempts: false,
     })
     .select(
-      'id, lesson_id, created_at, archived_at, accepting_attempts, current_published_version_id'
+      `
+        id,
+        lesson_id,
+        created_at,
+        archived_at,
+        accepting_attempts,
+        current_published_version_id,
+        created_by,
+        moderation_status,
+        suspension_reason
+      `
     )
     .single()
 
@@ -353,6 +557,7 @@ export async function createAdminQuiz(
       description: input.description?.trim() || null,
       passing_score: input.passingScore,
       status: 'draft',
+      review_status: 'approved',
     })
 
   if (versionError) {
@@ -383,7 +588,7 @@ export async function createAdminQuiz(
   const createdQuiz = await getAdminQuizById(quiz.id)
 
   if (!createdQuiz) {
-    throw new Error('Quiz was created but could not be loaded')
+    throw new Error('Quiz was created but could not be loaded.')
   }
 
   return createdQuiz
@@ -430,6 +635,7 @@ export type AdminQuizVersionSummary = {
   versionNumber: number
   title: string
   status: string
+  reviewStatus: AdminQuizReviewStatus
   createdAt: string
 }
 
@@ -441,9 +647,13 @@ export type AdminQuizEditorData = {
   description: string | null
   passingScore: number
   versionStatus: string
+  reviewStatus: AdminQuizReviewStatus
+  createdBy: string | null
   lessonId: number | null
   archivedAt: string | null
   acceptingAttempts: boolean
+  moderationStatus: AdminQuizModerationStatus
+  suspensionReason: string | null
   versions: AdminQuizVersionSummary[]
   questions: AdminQuestion[]
 }
@@ -452,15 +662,23 @@ export type AdminQuizEditorData = {
 // LOAD QUIZ EDITOR DATA
 // ========================================
 
+
 export async function getAdminQuizEditorData(
   quizId: number,
   requestedVersionId?: number
 ): Promise<AdminQuizEditorData | null> {
   const { data: quizData, error: quizError } = await supabase
     .from('quizzes')
-    .select(
-      'id, lesson_id, accepting_attempts, archived_at, current_published_version_id'
-    )
+    .select(`
+      id,
+      lesson_id,
+      archived_at,
+      accepting_attempts,
+      current_published_version_id,
+      created_by,
+      moderation_status,
+      suspension_reason
+    `)
     .eq('id', quizId)
     .maybeSingle()
 
@@ -469,9 +687,18 @@ export async function getAdminQuizEditorData(
 
   const { data: versionData, error: versionError } = await supabase
     .from('quiz_versions')
-    .select(
-      'id, quiz_id, version_number, title, description, passing_score, status, created_at'
-    )
+    .select(`
+      id,
+      quiz_id,
+      version_number,
+      title,
+      description,
+      passing_score,
+      status,
+      review_status,
+      created_at,
+      created_by
+    `)
     .eq('quiz_id', quizId)
     .order('version_number', { ascending: false })
 
@@ -479,13 +706,72 @@ export async function getAdminQuizEditorData(
 
   const versions = (versionData ?? []) as QuizVersionRow[]
 
-  const draftVersion = versions.find(
-    (version) => version.status === 'draft'
+  // Look up both the quiz creator and version creators.
+  const creatorIds = [
+    ...new Set(
+      [
+        quizData.created_by,
+        ...versions.map((item) => item.created_by),
+      ].filter((id): id is string => id !== null)
+    ),
+  ]
+
+  let roleMap = new Map<string, string>()
+
+  if (creatorIds.length > 0) {
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, role')
+      .in('id', creatorIds)
+
+    if (profileError) throwSupabaseError(profileError)
+
+    roleMap = new Map<string, string>(
+      (profileData ?? []).map((profile) => [
+        profile.id,
+        profile.role,
+      ])
+    )
+  }
+
+  // Older versions may have no creator ID.
+  // Fall back to the original quiz creator's role in that case.
+  const quizCreatorRole = quizData.created_by
+    ? roleMap.get(quizData.created_by) ?? null
+    : null
+
+  for (const item of versions) {
+    item.creator_role = item.created_by
+      ? roleMap.get(item.created_by) ?? null
+      : quizCreatorRole
+
+    item.review_status = item.review_status ?? 'not_submitted'
+  }
+
+  const pendingDraft = versions.find(
+    (item) =>
+      item.status === 'draft' &&
+      item.review_status === 'pending'
   )
 
+  // Include approved admin drafts and legacy admin drafts.
+  const adminDraft = versions
+    .filter(
+      (item) =>
+        item.status === 'draft' &&
+        (
+          item.review_status === 'approved' ||
+          (
+            item.review_status === 'not_submitted' &&
+            item.creator_role === 'admin'
+          )
+        )
+    )
+    .sort((a, b) => b.version_number - a.version_number)[0]
+
   const publishedVersion = versions.find(
-    (version) =>
-      version.id === quizData.current_published_version_id
+    (item) =>
+      item.id === quizData.current_published_version_id
   )
 
   let version: QuizVersionRow | undefined
@@ -500,11 +786,22 @@ export async function getAdminQuizEditorData(
         'The requested version does not belong to this quiz.'
       )
     }
+
+    // Admins must not open a student's private, unsubmitted draft.
+    if (
+      version.status === 'draft' &&
+      version.review_status === 'not_submitted' &&
+      version.creator_role !== 'admin'
+    ) {
+      throw new Error(
+        'This draft has not been submitted for review.'
+      )
+    }
   } else {
     version =
-      draftVersion ??
-      publishedVersion ??
-      versions.find((item) => item.status === 'superseded')
+      pendingDraft ??
+      adminDraft ??
+      publishedVersion
   }
 
   if (!version) {
@@ -513,9 +810,14 @@ export async function getAdminQuizEditorData(
 
   const { data: questionData, error: questionError } = await supabase
     .from('questions')
-    .select(
-      'id, question_text, question_type, display_order, points, is_required'
-    )
+    .select(`
+      id,
+      question_text,
+      question_type,
+      display_order,
+      points,
+      is_required
+    `)
     .eq('quiz_version_id', version.id)
     .order('display_order', { ascending: true })
 
@@ -563,7 +865,13 @@ export async function getAdminQuizEditorData(
 
       supabase
         .from('question_images')
-        .select('id, question_id, storage_path, alt_text, display_order')
+        .select(`
+          id,
+          question_id,
+          storage_path,
+          alt_text,
+          display_order
+        `)
         .in('question_id', questionIds)
         .order('display_order', { ascending: true }),
     ])
@@ -633,19 +941,37 @@ export async function getAdminQuizEditorData(
     description: version.description,
     passingScore: version.passing_score,
     versionStatus: version.status,
+    reviewStatus: version.review_status,
+    createdBy: quizData.created_by,
     archivedAt: quizData.archived_at,
     lessonId: quizData.lesson_id,
     acceptingAttempts: quizData.accepting_attempts,
-    versions: versions.map((item) => ({
-      id: item.id,
-      versionNumber: item.version_number,
-      title: item.title,
-      status: item.status,
-      createdAt: item.created_at,
-    })),
+    moderationStatus: quizData.moderation_status,
+    suspensionReason: quizData.suspension_reason,
+
+    // Hide private student drafts from admin version history.
+    versions: versions
+      .filter(
+        (item) =>
+          !(
+            item.status === 'draft' &&
+            item.review_status === 'not_submitted' &&
+            item.creator_role !== 'admin'
+          )
+      )
+      .map((item) => ({
+        id: item.id,
+        versionNumber: item.version_number,
+        title: item.title,
+        status: item.status,
+        reviewStatus: item.review_status,
+        createdAt: item.created_at,
+      })),
+
     questions: mappedQuestions,
   }
 }
+
 
 // ========================================
 // SAVE QUESTION TYPES
@@ -679,19 +1005,9 @@ export type SaveQuizQuestionsInput = {
 export async function saveAdminQuizQuestions(
   input: SaveQuizQuestionsInput
 ): Promise<void> {
-  const { data: version, error: versionError } = await supabase
-    .from('quiz_versions')
-    .select('id, quiz_id, status')
-    .eq('id', input.versionId)
-    .eq('quiz_id', input.quizId)
-    .maybeSingle()
+  await assertAdminEditableVersion(input.quizId, input.versionId)
 
-  if (versionError) throwSupabaseError(versionError)
-
-  if (!version || version.status !== 'draft') {
-    throw new Error('Only a draft quiz version can be edited.')
-  }
-
+  // Validate all questions before changing anything.
   for (const [index, question] of input.questions.entries()) {
     if (!question.questionText.trim()) {
       throw new Error(`Question ${index + 1} needs question text.`)
@@ -705,7 +1021,9 @@ export async function saveAdminQuizQuestions(
       !Number.isInteger(question.displayOrder) ||
       question.displayOrder < 0
     ) {
-      throw new Error(`Question ${index + 1} has an invalid display order.`)
+      throw new Error(
+        `Question ${index + 1} has an invalid display order.`
+      )
     }
 
     if (
@@ -713,16 +1031,22 @@ export async function saveAdminQuizQuestions(
         question.questionType
       )
     ) {
-      throw new Error(`Question ${index + 1} has an invalid question type.`)
+      throw new Error(
+        `Question ${index + 1} has an invalid question type.`
+      )
     }
 
     if (question.questionType === 'multiple_choice') {
       if (question.options.length < 2) {
-        throw new Error(`Question ${index + 1} needs at least 2 options.`)
+        throw new Error(
+          `Question ${index + 1} needs at least 2 options.`
+        )
       }
 
       if (!question.options.some((option) => option.isCorrect)) {
-        throw new Error(`Question ${index + 1} needs a correct answer.`)
+        throw new Error(
+          `Question ${index + 1} needs a correct answer.`
+        )
       }
     }
 
@@ -754,6 +1078,15 @@ export async function saveAdminQuizQuestions(
     for (const option of question.options) {
       if (!option.optionText.trim()) {
         throw new Error(`Question ${index + 1} has an empty option.`)
+      }
+
+      if (
+        !Number.isInteger(option.displayOrder) ||
+        option.displayOrder < 0
+      ) {
+        throw new Error(
+          `Question ${index + 1} has an invalid option order.`
+        )
       }
     }
   }
@@ -970,17 +1303,22 @@ export async function uploadAdminQuestionImage(
   if (questionError) throwSupabaseError(questionError)
   if (!question) throw new Error('Question not found.')
 
-  const { data: version, error: versionError } = await supabase
+  const { data: questionVersion, error: versionError } = await supabase
     .from('quiz_versions')
-    .select('id, status')
+    .select('quiz_id')
     .eq('id', question.quiz_version_id)
     .maybeSingle()
 
   if (versionError) throwSupabaseError(versionError)
 
-  if (!version || version.status !== 'draft') {
-    throw new Error('Images can only be added to draft quiz versions.')
+  if (!questionVersion) {
+    throw new Error('Quiz version not found.')
   }
+
+  await assertAdminEditableVersion(
+    questionVersion.quiz_id,
+    question.quiz_version_id
+  )
 
   const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg'
   const storagePath =
@@ -1060,17 +1398,22 @@ export async function deleteAdminQuestionImage(
     throw new Error('Associated question not found.')
   }
 
-  const { data: version, error: versionError } = await supabase
+  const { data: questionVersion, error: versionError } = await supabase
     .from('quiz_versions')
-    .select('status')
+    .select('quiz_id')
     .eq('id', question.quiz_version_id)
     .maybeSingle()
 
   if (versionError) throwSupabaseError(versionError)
 
-  if (!version || version.status !== 'draft') {
-    throw new Error('Images can only be removed from draft quiz versions.')
+  if (!questionVersion) {
+    throw new Error('Quiz version not found.')
   }
+
+  await assertAdminEditableVersion(
+    questionVersion.quiz_id,
+    question.quiz_version_id
+  )
 
   const { error: deleteError } = await supabase
     .from('question_images')
@@ -1140,18 +1483,7 @@ export async function saveAdminQuizDetails(
     throw new Error('Invalid lesson ID.')
   }
 
-  const { data: version, error: versionError } = await supabase
-    .from('quiz_versions')
-    .select('id, quiz_id, status')
-    .eq('id', input.versionId)
-    .eq('quiz_id', input.quizId)
-    .maybeSingle()
-
-  if (versionError) throwSupabaseError(versionError)
-
-  if (!version || version.status !== 'draft') {
-    throw new Error('Only a draft quiz version can be edited.')
-  }
+  await assertAdminEditableVersion(input.quizId, input.versionId)
 
   const { error: updateVersionError } = await supabase
     .from('quiz_versions')
@@ -1261,10 +1593,10 @@ export async function deleteAdminQuizDraftVersion(
   quizId: number,
   versionId: number
 ): Promise<void> {
-  // 1. Confirm that this version belongs to this quiz and is a draft.
+  // Confirm that the version exists and belongs to this quiz.
   const { data: version, error: versionError } = await supabase
     .from('quiz_versions')
-    .select('id, quiz_id, status')
+    .select('id, quiz_id, status, review_status')
     .eq('id', versionId)
     .eq('quiz_id', quizId)
     .maybeSingle()
@@ -1275,11 +1607,11 @@ export async function deleteAdminQuizDraftVersion(
     throw new Error('Quiz version not found.')
   }
 
-  if (version.status !== 'draft') {
-    throw new Error('Only draft versions can be deleted.')
-  }
+  // Only approved admin-editable drafts can be deleted here.
+  // Pending/rejected student submissions are not ordinary admin drafts.
+  await assertAdminEditableVersion(quizId, versionId)
 
-  // 2. Collect the image paths before deleting the draft.
+  // Collect image paths before deleting the draft.
   const { data: questionRows, error: questionError } = await supabase
     .from('questions')
     .select('id')
@@ -1308,7 +1640,7 @@ export async function deleteAdminQuizDraftVersion(
     ]
   }
 
-  // 3. Delete only the draft version.
+  // Delete only the draft version.
   // Its child rows must be configured to cascade on deletion.
   const { error: deleteError } = await supabase
     .from('quiz_versions')
@@ -1316,12 +1648,15 @@ export async function deleteAdminQuizDraftVersion(
     .eq('id', versionId)
     .eq('quiz_id', quizId)
     .eq('status', 'draft')
+    .eq('review_status', 'approved')
 
   if (deleteError) {
-    throw new Error(`Could not delete draft version: ${deleteError.message}`)
+    throw new Error(
+      `Could not delete draft version: ${deleteError.message}`
+    )
   }
 
-  // 4. Verify that the version was actually deleted.
+  // Verify that the version was actually deleted.
   const { data: remainingVersion, error: verifyError } = await supabase
     .from('quiz_versions')
     .select('id')
@@ -1340,7 +1675,7 @@ export async function deleteAdminQuizDraftVersion(
     )
   }
 
-  // 5. Remove only files no longer referenced by any question version.
+  // Remove only files no longer referenced by any question version.
   for (const storagePath of storagePaths) {
     const { count, error: countError } = await supabase
       .from('question_images')

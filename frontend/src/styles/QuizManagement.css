@@ -502,3 +502,58 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ========================================
+   QUIZ REVIEW STATUS
+======================================== */
+
+.quiz-review-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.review-not_submitted {
+  background: #f0f1ee;
+  color: #687268;
+}
+
+.review-pending {
+  background: #fff3d9;
+  color: #956313;
+}
+
+.review-approved {
+  background: #e5f3e8;
+  color: #34734a;
+}
+
+.review-rejected {
+  background: #fce9e7;
+  color: #b34840;
+}
+
+.review-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Highlight the review action */
+.quiz-review-button {
+  background: #fff3d9;
+  color: #956313;
+  border: 1px solid #ead5a9;
+}
+
+.quiz-review-button:hover {
+  background: #f8e8c5;
+}
