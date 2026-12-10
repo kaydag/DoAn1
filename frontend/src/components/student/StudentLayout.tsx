@@ -8,9 +8,11 @@ import '../../styles/StudentLayout.css'
 const navigationItems = [
   { label: 'Dashboard', path: '/dashboard', icon: '▦', end: true },
   { label: 'Learning Content', path: '/learn', icon: '▤', end: false },
-  { label: 'Resources and News', path: '/resources-news', icon: '▧', end: false },
+  { label: 'Resources', path: '/resources-news', icon: '▧', end: false },
   { label: 'Quizzes', path: '/quizzes', icon: 'ⓘ', end: false },
+  { label: 'My Quizzes', path: '/my-quizzes', icon: '✎', end: false },
   { label: 'Green Actions', path: '/green-actions', icon: '♧', end: false },
+  { label: 'Leaderboard', path: '/leaderboard', icon: '♛', end: false },
   { label: 'Suggestions', path: '/suggestions', icon: '▱', end: false },
 ]
 
@@ -39,7 +41,11 @@ export default function StudentLayout() {
       item.end
         ? location.pathname === item.path
         : location.pathname.startsWith(item.path),
-    )?.label ?? 'My Green Habit'
+    )?.label ??
+    ({
+      '/profile': 'My Profile',
+      '/settings': 'Settings',
+    }[location.pathname] || 'My Green Habit')
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -89,6 +95,18 @@ export default function StudentLayout() {
         </nav>
 
         <div className="student-sidebar-bottom">
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              `student-nav-item${isActive ? ' active' : ''}`
+            }
+          >
+            <span className="student-nav-icon" aria-hidden="true">
+              ⚙
+            </span>
+            Settings
+          </NavLink>
+
           <button
             type="button"
             className="student-nav-item student-logout-button"
@@ -97,17 +115,19 @@ export default function StudentLayout() {
               setShowLogoutConfirm(true)
             }}
           >
-            <span className="student-nav-icon" aria-hidden="true">↪</span>
+            <span className="student-nav-icon" aria-hidden="true">
+              ↪
+            </span>
             Log out
           </button>
 
-          <div className="student-user">
+          <Link to="/profile" className="student-user">
             <span className="student-avatar">{initials}</span>
             <div className="student-user-info">
               <strong>{displayName}</strong>
               <span>Green Habit learner</span>
             </div>
-          </div>
+          </Link>
         </div>
       </aside>
 
@@ -121,9 +141,16 @@ export default function StudentLayout() {
 
           <div className="student-topbar-stats">
             <span className="student-points-pill">✧ {points} pts</span>
-            <span className="student-avatar student-top-avatar">
-              {initials}
-            </span>
+            <Link
+              to="/profile"
+              className="student-top-avatar-link"
+              aria-label="Open my profile"
+              title="My Profile"
+            >
+              <span className="student-avatar student-top-avatar">
+                {initials}
+              </span>
+            </Link>
           </div>
         </header>
 

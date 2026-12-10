@@ -15,11 +15,32 @@ import Dashboard from './pages/Dashboard'
 import Learn from './pages/Learn'
 import GreenActions from './pages/GreenAction'
 import GreenActionDetail from './pages/GreenActionDetail'
+import Resources from './pages/Resources'
+import QuizLibrary from './pages/QuizLibrary'
+import QuizAttempt from './pages/QuizAttempt'
+import QuizResult from './pages/QuizResult'
+import QuizHistory from './pages/QuizHistory'
+import MyQuizzes from './pages/MyQuizzes'
+import StudentQuizEditor from './pages/StudentQuizEditor'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
 import EditLesson from './pages/EditLesson'
 import LearningManagement from './pages/LearningManagement'
+import QuizManagement from './pages/QuizManagement'
+import AdminQuizEditor from './pages/AdminQuizEditor'
+
+// Temporary page until the real page is implemented.
+function StudentPlaceholder({ title }: { title: string }) {
+  return (
+    <div style={{ padding: '40px', maxWidth: '900px', margin: '0 auto' }}>
+      <h1 style={{ color: '#263E30', marginBottom: '12px' }}>{title}</h1>
+      <p style={{ color: '#788579', lineHeight: 1.6 }}>
+        This section is being prepared. Come back soon!
+      </p>
+    </div>
+  )
+}
 
 export default function App() {
   return (
@@ -35,9 +56,59 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<StudentLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
+
+              {/* Learning */}
+              <Route path="/learn" element={<Learn />} />
+
+              {/* Green actions */}
               <Route path="/green-actions/:id" element={<GreenActionDetail />} />
               <Route path="/green-actions" element={<GreenActions />} />
-              <Route path="/learn" element={<Learn />} />
+
+              {/* Resources */}
+              <Route path="/resources-news" element={<Resources />} />
+
+              {/* Quizzes */}
+              <Route path="/quizzes" element={<QuizLibrary />} />
+              <Route path="/quizzes/:quizId" element={<QuizAttempt />} />
+              <Route
+                path="/quizzes/:quizId/attempt/:attemptId"
+                element={<QuizAttempt />}
+              />
+              <Route
+                path="/quizzes/:quizId/result/:attemptId"
+                element={<QuizResult />}
+              />
+              <Route
+                path="/quizzes/:quizId/history"
+                element={<QuizHistory />}
+              />
+
+              {/* Student quiz authoring */}
+              <Route path="/my-quizzes" element={<MyQuizzes />} />
+              <Route path="/my-quizzes/new" element={<StudentQuizEditor />} />
+              <Route path="/my-quizzes/:id/edit" element={<StudentQuizEditor />} />
+
+              {/* Other student sections */}
+              <Route
+                path="/leaderboard"
+                element={<StudentPlaceholder title="Leaderboard" />}
+              />
+              <Route
+                path="/suggestions"
+                element={<StudentPlaceholder title="Suggestions" />}
+              />
+
+              {/* Student account */}
+              <Route
+                path="/profile"
+                element={<StudentPlaceholder title="My Profile" />}
+              />
+              <Route
+                path="/settings"
+                element={<StudentPlaceholder title="Settings" />}
+              />
+
+              {/* Existing scanner */}
               <Route path="/scanner" element={<Home />} />
             </Route>
           </Route>
@@ -52,6 +123,9 @@ export default function App() {
                 element={<EditLesson />}
               />
               <Route path="/admin/learning" element={<LearningManagement />} />
+              <Route path="/admin/quizzes" element={<QuizManagement />} />
+              <Route path="/admin/quizzes/new" element={<AdminQuizEditor />} />
+              <Route path="/admin/quizzes/:id/edit" element={<AdminQuizEditor />} />
             </Route>
           </Route>
         </Routes>
