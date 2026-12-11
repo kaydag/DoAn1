@@ -1,0 +1,149 @@
+
+.resource-editor-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px;
+  color: #263e30;
+}
+
+.resource-editor-header {
+  margin-bottom: 28px;
+}
+
+.resource-editor-header h1 {
+  margin: 16px 0 6px;
+  font-size: 28px;
+}
+
+.resource-editor-header p {
+  color: #788579;
+}
+
+.resource-editor-back {
+  border: none;
+  background: none;
+  color: #3b7d4f;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.resource-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.resource-editor-card {
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #dde4d9;
+  border-radius: 12px;
+}
+
+.resource-editor-card h2 {
+  margin: 0 0 20px;
+  font-size: 18px;
+}
+
+.resource-editor-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.resource-editor-card label:last-child {
+  margin-bottom: 0;
+}
+
+.resource-editor-card input,
+.resource-editor-card textarea,
+.resource-editor-card select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #dde4d9;
+  border-radius: 8px;
+  background: #fff;
+  color: #263e30;
+  font: inherit;
+  font-weight: 400;
+}
+
+.resource-editor-card textarea {
+  resize: vertical;
+}
+
+.resource-editor-card input:focus,
+.resource-editor-card textarea:focus,
+.resource-editor-card select:focus {
+  outline: 2px solid #3b7d4f;
+  outline-offset: 1px;
+}
+
+.resource-editor-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.resource-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.resource-editor-actions button {
+  padding: 11px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.resource-editor-cancel {
+  border: 1px solid #dde4d9;
+  background: #fff;
+  color: #263e30;
+}
+
+.resource-editor-save {
+  border: none;
+  background: #3b7d4f;
+  color: #fff;
+}
+
+.resource-editor-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.resource-editor-error {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff0ed;
+  color: #a33b2d;
+}
+
+.resource-editor-loading {
+  padding: 40px;
+  text-align: center;
+  color: #788579;
+}
+
+@media (max-width: 650px) {
+  .resource-editor-page {
+    padding: 20px 14px;
+  }
+
+  .resource-editor-field-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .resource-editor-card {
+    padding: 18px;
+  }
+}

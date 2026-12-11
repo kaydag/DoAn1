@@ -21,11 +21,18 @@ export type ReviewStatus =
 export type Quiz = {
   id: number
   lessonId: number | null
+  topicId: number | null
+  topicTitle: string | null
   createdAt: string
   archivedAt: string | null
   acceptingAttempts: boolean
   currentPublishedVersionId: number | null
   currentVersion: QuizVersion | null
+}
+
+export type QuizTopic = {
+  id: number
+  title: string
 }
 
 export type QuizVersion = {
@@ -114,6 +121,20 @@ function throwIfError(error: { message: string } | null) {
   }
 }
 
+export async function getTopics(): Promise<QuizTopic[]> {
+  const { data, error } = await supabase
+    .from('topics')
+    .select('id, title')
+    .order('display_order')
+
+  throwIfError(error)
+
+  return (data ?? []).map(topic => ({
+    id: topic.id,
+    title: topic.title,
+  }))
+}
+
 function mapAttempt(row: any): QuizAttempt {
   return {
     id: row.id,
@@ -153,6 +174,78 @@ function mapAnswer(row: any): QuizAnswer {
     reviewStatus: row.review_status,
     feedback: row.feedback,
   }
+}
+
+//whatever
+
+async function getQuizTopicMap(
+  quizzes: any[]
+): Promise<Map<number, QuizTopic | null>> {
+  const lessonIds = [
+    ...new Set(
+      quizzes
+        .map(quiz => quiz.lesson_id)
+        .filter((id): id is number => id !== null)
+    ),
+  ]
+
+  const result = new Map<number, QuizTopic | null>()
+
+  // Standalone quizzes have no lesson and therefore no topic.
+  quizzes.forEach(quiz => {
+    result.set(quiz.id, null)
+  })
+
+  if (lessonIds.length === 0) return result
+
+  const { data: lessons, error: lessonError } = await supabase
+    .from('lessons')
+    .select('id, topic_id')
+    .in('id', lessonIds)
+
+  throwIfError(lessonError)
+
+  const topicIds = [
+    ...new Set(
+      (lessons ?? [])
+        .map(lesson => lesson.topic_id)
+        .filter((id): id is number => id !== null)
+    ),
+  ]
+
+  if (topicIds.length === 0) return result
+
+  const { data: topics, error: topicError } = await supabase
+    .from('topics')
+    .select('id, title')
+    .in('id', topicIds)
+
+  throwIfError(topicError)
+
+  const topicMap = new Map(
+    (topics ?? []).map(topic => [
+      topic.id,
+      { id: topic.id, title: topic.title },
+    ])
+  )
+
+  const lessonTopicMap = new Map(
+    (lessons ?? []).map(lesson => [
+      lesson.id,
+      topicMap.get(lesson.topic_id) ?? null,
+    ])
+  )
+
+  quizzes.forEach(quiz => {
+    if (quiz.lesson_id !== null) {
+      result.set(
+        quiz.id,
+        lessonTopicMap.get(quiz.lesson_id) ?? null
+      )
+    }
+  })
+
+  return result
 }
 
 /**
@@ -258,6 +351,8 @@ export async function getQuizzes(): Promise<Quiz[]> {
 
   const quizzes = quizRows ?? []
 
+  const topicMap = await getQuizTopicMap(quizzes)
+
   const versionIds = quizzes
     .map(quiz => quiz.current_published_version_id)
     .filter((id): id is number => id !== null)
@@ -284,6 +379,8 @@ export async function getQuizzes(): Promise<Quiz[]> {
     .map(quiz => ({
       id: quiz.id,
       lessonId: quiz.lesson_id,
+      topicId: topicMap.get(quiz.id)?.id ?? null,
+      topicTitle: topicMap.get(quiz.id)?.title ?? null,
       createdAt: quiz.created_at,
       archivedAt: quiz.archived_at,
       acceptingAttempts: quiz.accepting_attempts,
@@ -308,6 +405,9 @@ export async function getQuizById(
 
   if (!row) return null
 
+  const topicMap = await getQuizTopicMap([row])
+  const quizTopic = topicMap.get(row.id) ?? null
+
   let currentVersion: QuizVersion | null = null
 
   if (row.current_published_version_id !== null) {
@@ -329,6 +429,8 @@ export async function getQuizById(
   return {
     id: row.id,
     lessonId: row.lesson_id,
+    topicId: quizTopic?.id ?? null,
+    topicTitle: quizTopic?.title ?? null,
     createdAt: row.created_at,
     archivedAt: row.archived_at,
     acceptingAttempts: row.accepting_attempts,
