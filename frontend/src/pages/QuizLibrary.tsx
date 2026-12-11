@@ -4,8 +4,10 @@ import { useNavigate } from 'react-router-dom'
 import {
   getQuizzes,
   getMyQuizAttempts,
+  getTopics,
   type Quiz,
   type QuizAttempt,
+  type QuizTopic,
 } from '../services/quizService'
 import '../styles/QuizLibrary.css'
 
@@ -29,8 +31,12 @@ export default function QuizLibrary() {
 
   const [quizzes, setQuizzes] = useState<Quiz[]>([])
   const [attempts, setAttempts] = useState<QuizAttempt[]>([])
+  const [topics, setTopics] = useState<QuizTopic[]>([])
+
   const [activeFilter, setActiveFilter] = useState<Filter>('all')
+  const [activeTopic, setActiveTopic] = useState('all')
   const [search, setSearch] = useState('')
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -42,14 +48,16 @@ export default function QuizLibrary() {
         setLoading(true)
         setError('')
 
-        const [quizData, attemptData] = await Promise.all([
+        const [quizData, attemptData, topicData] = await Promise.all([
           getQuizzes(),
           getMyQuizAttempts(),
+          getTopics(),
         ])
 
         if (!cancelled) {
           setQuizzes(quizData)
           setAttempts(attemptData)
+          setTopics(topicData)
         }
       } catch {
         if (!cancelled) {
@@ -112,24 +120,31 @@ export default function QuizLibrary() {
     })
   }, [quizzes, attempts])
 
-  const filteredQuizzes = useMemo(() => {
-    const keyword = search.trim().toLowerCase()
+const filteredQuizzes = useMemo(() => {
+  const keyword = search.trim().toLowerCase()
 
-    return quizzesWithStatus.filter(item => {
-      const matchesFilter =
-        activeFilter === 'all' || item.status === activeFilter
+  return quizzesWithStatus.filter(item => {
+    const matchesFilter =
+      activeFilter === 'all' || item.status === activeFilter
 
-      const title = item.quiz.currentVersion?.title ?? ''
-      const description = item.quiz.currentVersion?.description ?? ''
+    const title = item.quiz.currentVersion?.title ?? ''
+    const description = item.quiz.currentVersion?.description ?? ''
 
-      const matchesSearch =
-        !keyword ||
-        title.toLowerCase().includes(keyword) ||
-        description.toLowerCase().includes(keyword)
+    const matchesSearch =
+      !keyword ||
+      title.toLowerCase().includes(keyword) ||
+      description.toLowerCase().includes(keyword)
 
-      return matchesFilter && matchesSearch
-    })
-  }, [quizzesWithStatus, activeFilter, search])
+    const matchesTopic =
+      activeTopic === 'all'
+        ? true
+        : activeTopic === 'uncategorized'
+          ? item.quiz.topicId === null
+          : item.quiz.topicId === Number(activeTopic)
+
+    return matchesFilter && matchesSearch && matchesTopic
+  })
+}, [quizzesWithStatus, activeFilter, activeTopic, search])
 
   function handleQuizAction(item: QuizWithStatus) {
     if (item.status === 'in_progress' && item.attempt) {
@@ -191,6 +206,24 @@ export default function QuizLibrary() {
           />
         </div>
 
+        <div className="quiz-topic-filter">
+        <select
+          value={activeTopic}
+          onChange={event => setActiveTopic(event.target.value)}
+          aria-label="Filter quizzes by topic"
+        >
+          <option value="all">All topics</option>
+
+          {topics.map(topic => (
+            <option key={topic.id} value={topic.id}>
+              {topic.title}
+            </option>
+          ))}
+
+          <option value="uncategorized">Uncategorized</option>
+        </select>
+      </div>
+
         <div className="quiz-filters" aria-label="Filter quizzes">
           {filters.map(filter => (
             <button
@@ -233,16 +266,17 @@ export default function QuizLibrary() {
             <span className="quiz-empty-icon">📚</span>
             <h3>No quizzes found</h3>
             <p>
-              {search
-                ? 'Try a different search term or filter.'
-                : 'There are no quizzes in this category yet.'}
+              {search || activeFilter !== 'all' || activeTopic !== 'all'
+              ? 'Try a different search term or filter.'
+              : 'There are no quizzes in this category yet.'}
             </p>
-            {(search || activeFilter !== 'all') && (
+            {(search || activeFilter !== 'all' || activeTopic !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
                   setSearch('')
                   setActiveFilter('all')
+                  setActiveTopic('all')
                 }}
               >
                 Clear filters

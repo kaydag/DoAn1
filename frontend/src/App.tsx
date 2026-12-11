@@ -29,6 +29,8 @@ import EditLesson from './pages/EditLesson'
 import LearningManagement from './pages/LearningManagement'
 import QuizManagement from './pages/QuizManagement'
 import AdminQuizEditor from './pages/AdminQuizEditor'
+import ResourceManagement from './pages/admin/ResourceManagement'
+import ResourceEditor from './pages/admin/ResourceEditor'
 
 // Temporary page until the real page is implemented.
 function StudentPlaceholder({ title }: { title: string }) {
@@ -126,6 +128,19 @@ export default function App() {
               <Route path="/admin/quizzes" element={<QuizManagement />} />
               <Route path="/admin/quizzes/new" element={<AdminQuizEditor />} />
               <Route path="/admin/quizzes/:id/edit" element={<AdminQuizEditor />} />
+              <Route
+                path="/admin/resources"
+                element={<ResourceManagement />}
+              />
+              <Route
+                path="/admin/resources/new"
+                element={<ResourceEditor />}
+              />
+
+              <Route
+                path="/admin/resources/:id/edit"
+                element={<ResourceEditor />}
+              />
             </Route>
           </Route>
         </Routes>
