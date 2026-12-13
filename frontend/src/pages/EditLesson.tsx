@@ -1,6 +1,8 @@
+
 import { useEffect, useMemo, useState } from 'react'
 import '../styles/EditLesson.css'
 import { useNavigate, useParams } from 'react-router-dom'
+
 import {
   type ContentBlock,
   type ContentBlockType,
@@ -30,8 +32,6 @@ export default function EditLesson() {
   const [topic, setTopic] = useState('')
   const [availableTopics, setAvailableTopics] = useState<Topic[]>([])
   const [description, setDescription] = useState('')
-  const [estimatedMinutes, setEstimatedMinutes] = useState('5')
-  const [published, setPublished] = useState(false)
 
   const [sections, setSections] = useState<LessonSection[]>([])
   const [activeSectionId, setActiveSectionId] = useState<number | null>(null)
@@ -46,21 +46,46 @@ export default function EditLesson() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
-  // Load lesson and prerequisite data
+  // Automatically estimate reading time from text content.
+  const readingTime = useMemo(() => {
+    const textContent = sections
+      .flatMap((section) => section.blocks)
+      .filter((block) => block.type === 'text')
+      .map((block) => block.content)
+      .join(' ')
+
+    const wordCount = textContent.trim()
+      ? textContent.trim().split(/\s+/).length
+      : 0
+
+    return {
+      wordCount,
+      minutes: wordCount > 0 ? Math.max(1, Math.ceil(wordCount / 200)) : 0,
+    }
+  }, [sections])
+
+  // Load lesson and prerequisite data.
   useEffect(() => {
     async function loadData() {
       setLoading(true)
+      setSavedMessage('')
 
       try {
         const id = Number(lessonId)
 
-        const [lessonData, prerequisiteData, topicData] = await Promise.all([
-        getLessonById(id),
-        getPrerequisitesFromSupabase(id),
-        getTopics(),
-        ])
-        setAvailableTopics(topicData)
+        if (!Number.isInteger(id) || id <= 0) {
+          setLesson(null)
+          setSavedMessage('Invalid lesson ID.')
+          return
+        }
 
+        const [lessonData, prerequisiteData, topicData] = await Promise.all([
+          getLessonById(id),
+          getPrerequisitesFromSupabase(id),
+          getTopics(),
+        ])
+
+        setAvailableTopics(topicData)
         setAvailablePrerequisites(prerequisiteData)
 
         if (!lessonData) {
@@ -73,14 +98,13 @@ export default function EditLesson() {
         setTitle(lessonData.title)
         setTopic(lessonData.topic)
         setDescription(lessonData.description)
-        setEstimatedMinutes(String(lessonData.estimatedMinutes))
-        setPublished(lessonData.published)
         setSections(lessonData.sections)
         setSelectedPrerequisites(lessonData.prerequisiteIds)
 
         setActiveSectionId(lessonData.sections[0]?.id ?? null)
         setCollapsedSectionIds([])
-      } catch {
+      } catch (error) {
+        console.error('Could not load lesson:', error)
         setLesson(null)
         setSavedMessage('Could not load lesson data.')
       } finally {
@@ -107,17 +131,15 @@ export default function EditLesson() {
     return matchesSearch && matchesTopic
   })
 
-  // Section navigation
+  // Section navigation.
 
   function navigateToSection(sectionId: number) {
     setActiveSectionId(sectionId)
 
-    // Expand the selected section if it is collapsed.
     setCollapsedSectionIds((current) =>
       current.filter((id) => id !== sectionId)
     )
 
-    // Scroll to the selected section.
     requestAnimationFrame(() => {
       document
         .getElementById(`lesson-section-${sectionId}`)
@@ -138,7 +160,7 @@ export default function EditLesson() {
     )
   }
 
-  // Section actions
+  // Section actions.
 
   function addSection() {
     const newSection: LessonSection = {
@@ -176,6 +198,7 @@ export default function EditLesson() {
     const nextSections = sections.filter((section) => section.id !== id)
 
     setSections(nextSections)
+
     setCollapsedSectionIds((current) =>
       current.filter((sectionId) => sectionId !== id)
     )
@@ -198,7 +221,7 @@ export default function EditLesson() {
     })
   }
 
-  // Content block actions
+  // Content block actions.
 
   function addBlock(sectionId: number, type: ContentBlockType) {
     const newBlock: ContentBlock = {
@@ -278,7 +301,7 @@ export default function EditLesson() {
     )
   }
 
-  // Prerequisites
+  // Prerequisites.
 
   function togglePrerequisite(id: number) {
     setSelectedPrerequisites((current) =>
@@ -288,13 +311,18 @@ export default function EditLesson() {
     )
   }
 
-  // Save as draft or publish
+  // Save as draft or publish.
 
   async function handleSave(shouldPublish: boolean) {
     if (!lesson) return
 
     if (!title.trim()) {
       setSavedMessage('Please enter a lesson title.')
+      return
+    }
+
+    if (!topic) {
+      setSavedMessage('Please select a topic.')
       return
     }
 
@@ -306,25 +334,17 @@ export default function EditLesson() {
 
       const hasEmptyBlocks = sections.some(
         (section) =>
+          !section.title.trim() ||
           section.blocks.length === 0 ||
           section.blocks.some((block) => !block.content.trim())
       )
 
       if (hasEmptyBlocks) {
         setSavedMessage(
-          'Every section needs at least one content block, and every block needs content.'
+          'Every section needs a title and at least one content block. Every block needs content.'
         )
         return
       }
-    }
-
-    const minutes = Number(estimatedMinutes)
-
-    if (!Number.isFinite(minutes) || minutes < 1) {
-      setSavedMessage(
-        'Estimated reading time must be at least 1 minute.'
-      )
-      return
     }
 
     setSaving(true)
@@ -336,24 +356,29 @@ export default function EditLesson() {
         title: title.trim(),
         topic,
         description,
-        estimatedMinutes: minutes,
+        estimatedMinutes: readingTime.minutes || 1,
         published: shouldPublish,
         onMap: lesson.onMap,
         sections,
         prerequisiteIds: selectedPrerequisites,
       }
 
-    const savedLesson = await saveLessonToSupabase(updatedLesson)
+      const savedLesson = await saveLessonToSupabase(updatedLesson)
+
       setLesson(savedLesson)
+      setTitle(savedLesson.title)
+      setTopic(savedLesson.topic)
+      setDescription(savedLesson.description)
       setSections(savedLesson.sections)
-      setPublished(savedLesson.published)
+      setSelectedPrerequisites(savedLesson.prerequisiteIds)
 
       setSavedMessage(
         shouldPublish
           ? 'Lesson published successfully!'
           : 'Draft saved successfully!'
       )
-    } catch {
+    } catch (error) {
+      console.error('Could not save lesson:', error)
       setSavedMessage('Could not save lesson. Please try again.')
     } finally {
       setSaving(false)
@@ -377,7 +402,7 @@ export default function EditLesson() {
 
   return (
     <div className="edit-lesson-page">
-      {/* Page heading */}
+      {/* Page heading and actions */}
 
       <div className="edit-lesson-heading">
         <div>
@@ -385,18 +410,62 @@ export default function EditLesson() {
             type="button"
             className="edit-lesson-back"
             onClick={() => navigate('/admin/learning')}
+            disabled={saving}
           >
             ← Back to Learning Content
           </button>
 
           <h1>Edit Lesson</h1>
           <p>
-            Update lesson information, learning materials and requirements.
+            Create and organize lesson information and learning materials.
           </p>
         </div>
 
-        <span className="edit-lesson-id">LESSON #{lesson.id}</span>
+        <div className="edit-lesson-header-actions">
+          <span className="edit-lesson-id">LESSON #{lesson.id}</span>
+
+          <span
+            className={`edit-lesson-status ${
+              lesson.published ? 'is-published' : 'is-draft'
+            }`}
+          >
+            {lesson.published ? 'Published' : 'Draft'}
+          </span>
+
+          <button
+            type="button"
+            className="edit-lesson-cancel"
+            onClick={() => navigate('/admin/learning')}
+            disabled={saving}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            className="edit-lesson-cancel"
+            onClick={() => handleSave(false)}
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : 'Save Draft'}
+          </button>
+
+          <button
+            type="button"
+            className="edit-lesson-save"
+            onClick={() => handleSave(true)}
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : 'Publish'}
+          </button>
+        </div>
       </div>
+
+      {savedMessage && (
+        <div className="edit-lesson-save-message">
+          {savedMessage}
+        </div>
+      )}
 
       <div className="edit-lesson-layout">
         <main className="edit-lesson-main">
@@ -405,7 +474,7 @@ export default function EditLesson() {
           <section className="edit-lesson-card">
             <div className="edit-lesson-card-heading">
               <div>
-                <h2>Lesson details</h2>
+                <h2>Lesson information</h2>
                 <p>Basic information about this learning material.</p>
               </div>
               <span className="edit-lesson-heading-icon">▤</span>
@@ -422,20 +491,20 @@ export default function EditLesson() {
               </label>
 
               <label>
-                Topic
+                Topic <span>*</span>
                 <select
-                value={topic}
-                onChange={(event) => setTopic(event.target.value)}
+                  value={topic}
+                  onChange={(event) => setTopic(event.target.value)}
                 >
-                <option value="" disabled>
+                  <option value="" disabled>
                     Select a topic
-                </option>
+                  </option>
 
-                {availableTopics.map((item) => (
+                  {availableTopics.map((item) => (
                     <option key={item.id} value={item.title}>
-                    {item.title}
+                      {item.title}
                     </option>
-                ))}
+                  ))}
                 </select>
                 <small>
                   Changing the topic may affect this lesson's existing map
@@ -452,21 +521,6 @@ export default function EditLesson() {
                   placeholder="Briefly describe what students will learn..."
                 />
               </label>
-
-              <label className="edit-lesson-time-field">
-                Estimated reading time
-                <div className="edit-lesson-input-suffix">
-                  <input
-                    type="number"
-                    min="1"
-                    value={estimatedMinutes}
-                    onChange={(event) =>
-                      setEstimatedMinutes(event.target.value)
-                    }
-                  />
-                  <span>minutes</span>
-                </div>
-              </label>
             </div>
           </section>
 
@@ -475,7 +529,7 @@ export default function EditLesson() {
           <section className="edit-lesson-card">
             <div className="edit-lesson-card-heading">
               <div>
-                <h2>Lesson sections</h2>
+                <h2>Lesson content</h2>
                 <p>
                   Organize your lesson into sections and add different types
                   of content to each one.
@@ -540,8 +594,6 @@ export default function EditLesson() {
                       }`}
                       key={section.id}
                     >
-                      {/* Section heading */}
-
                       <div className="edit-lesson-section-header">
                         <div className="edit-lesson-section-number">
                           {String(index + 1).padStart(2, '0')}
@@ -597,8 +649,6 @@ export default function EditLesson() {
                         </div>
                       </div>
 
-                      {/* Collapsible section content */}
-
                       {!isCollapsed && (
                         <>
                           <div className="edit-lesson-section-fields">
@@ -640,11 +690,7 @@ export default function EditLesson() {
                                       title="Move block up"
                                       disabled={blockIndex === 0}
                                       onClick={() =>
-                                        moveBlock(
-                                          section.id,
-                                          blockIndex,
-                                          -1
-                                        )
+                                        moveBlock(section.id, blockIndex, -1)
                                       }
                                     >
                                       ↑
@@ -657,11 +703,7 @@ export default function EditLesson() {
                                         blockIndex === section.blocks.length - 1
                                       }
                                       onClick={() =>
-                                        moveBlock(
-                                          section.id,
-                                          blockIndex,
-                                          1
-                                        )
+                                        moveBlock(section.id, blockIndex, 1)
                                       }
                                     >
                                       ↓
@@ -811,6 +853,39 @@ export default function EditLesson() {
         {/* Right sidebar */}
 
         <aside className="edit-lesson-sidebar">
+          {/* Reading time */}
+
+          <section className="edit-lesson-card">
+            <div className="edit-lesson-card-heading">
+              <div>
+                <h2>Reading time</h2>
+                <p>Automatically estimated from text content.</p>
+              </div>
+            </div>
+
+            <div className="edit-lesson-reading-time">
+              {readingTime.wordCount > 0 ? (
+                <>
+                  <strong>
+                    ~{readingTime.minutes}{' '}
+                    {readingTime.minutes === 1 ? 'minute' : 'minutes'}
+                  </strong>
+                  <span>
+                    Based on approximately {readingTime.wordCount} words.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>Not available yet</strong>
+                  <span>
+                    Add some text content to calculate the estimated reading
+                    time.
+                  </span>
+                </>
+              )}
+            </div>
+          </section>
+
           {/* Prerequisites */}
 
           <section className="edit-lesson-card">
@@ -856,9 +931,7 @@ export default function EditLesson() {
                           <span>{item.title}</span>
                           <button
                             type="button"
-                            onClick={() =>
-                              togglePrerequisite(item.id)
-                            }
+                            onClick={() => togglePrerequisite(item.id)}
                             aria-label={`Remove ${item.title}`}
                           >
                             ×
@@ -901,9 +974,7 @@ export default function EditLesson() {
                       <input
                         type="checkbox"
                         checked={selectedPrerequisites.includes(item.id)}
-                        onChange={() =>
-                          togglePrerequisite(item.id)
-                        }
+                        onChange={() => togglePrerequisite(item.id)}
                       />
                       <span>
                         <strong>{item.title}</strong>
@@ -921,87 +992,8 @@ export default function EditLesson() {
               </>
             )}
           </section>
-
-          {/* Publication */}
-
-          <section className="edit-lesson-card">
-            <div className="edit-lesson-card-heading">
-              <div>
-                <h2>Publication</h2>
-                <p>Control lesson visibility.</p>
-              </div>
-            </div>
-
-            <label className="edit-lesson-publish-toggle">
-              <span>
-                <strong>Published</strong>
-                <small>
-                  {published
-                    ? 'Students can access this content.'
-                    : 'Only administrators can access this draft.'}
-                </small>
-              </span>
-
-              <input
-                type="checkbox"
-                checked={published}
-                onChange={(event) =>
-                  setPublished(event.target.checked)
-                }
-              />
-            </label>
-
-            <div className="edit-lesson-progress-note">
-              <strong>Progress stays safe</strong>
-              <p>
-                Editing lesson content does not reset students' existing
-                lesson completion records.
-              </p>
-            </div>
-          </section>
         </aside>
       </div>
-
-      {/* Footer */}
-
-      <footer className="edit-lesson-footer">
-        <div>
-          {savedMessage && (
-            <span className="edit-lesson-save-message">
-              {savedMessage}
-            </span>
-          )}
-        </div>
-
-        <div>
-          <button
-            type="button"
-            className="edit-lesson-cancel"
-            onClick={() => navigate('/admin/learning')}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            className="edit-lesson-cancel"
-            onClick={() => handleSave(false)}
-            disabled={saving}
-          >
-            {saving ? 'Saving...' : 'Save Draft'}
-          </button>
-
-          <button
-            type="button"
-            className="edit-lesson-save"
-            onClick={() => handleSave(true)}
-            disabled={saving}
-          >
-            {saving ? 'Saving...' : 'Publish Lesson'}
-          </button>
-        </div>
-      </footer>
     </div>
   )
 }

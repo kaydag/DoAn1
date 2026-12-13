@@ -23,8 +23,9 @@ import type {
   AdminResourceCategory,
   AdminResourceVersion,
   AdminResourceVersionDetail,
-  ResourceFormat,
   ResourceEditorialType,
+  SaveResourceContentBlockInput,
+  SaveResourceReferenceInput,
 } from '../../types/adminResource'
 
 import '../../styles/admin/ResourceEditor.css'
@@ -32,8 +33,9 @@ import '../../styles/admin/ResourceEditor.css'
 export default function ResourceEditor() {
   const navigate = useNavigate()
   const { id } = useParams()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [, setSearchParams] = useSearchParams()
 
+  const [searchParams] = useSearchParams()
   const versionId = searchParams.get('versionId')
   const isNew = !id
 
@@ -45,11 +47,8 @@ export default function ResourceEditor() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [format, setFormat] = useState<ResourceFormat>('article')
   const [editorialType, setEditorialType] =
     useState<ResourceEditorialType>('article')
-  const [videoUrl, setVideoUrl] = useState('')
-  const [externalUrl, setExternalUrl] = useState('')
   const [thumbnailPath, setThumbnailPath] = useState('')
 
   const [loading, setLoading] = useState(true)
@@ -154,10 +153,7 @@ export default function ResourceEditor() {
     setTitle(data.version.title)
     setDescription(data.version.description)
     setCategoryId(data.version.category_id)
-    setFormat(data.version.format)
     setEditorialType(data.version.editorial_type)
-    setVideoUrl(data.version.video_url ?? '')
-    setExternalUrl(data.version.external_url ?? '')
     setThumbnailPath(data.version.thumbnail_path ?? '')
   }
 
@@ -225,7 +221,7 @@ export default function ResourceEditor() {
   }
 
   // ---------------------------------------------
-  // Save draft
+  // Save metadata
   // ---------------------------------------------
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -243,14 +239,20 @@ export default function ResourceEditor() {
         title: title.trim(),
         description: description.trim(),
         category_id: categoryId,
-        format,
         editorial_type: editorialType,
         thumbnail_path: thumbnailPath.trim() || null,
-        video_url: format === 'video' ? videoUrl.trim() || null : null,
-        external_url:
-          format === 'external_link' ? externalUrl.trim() || null : null,
       }
 
+      if (!input.title) {
+        throw new Error('Please enter a title.')
+      }
+
+      if (!input.description) {
+        throw new Error('Please enter a description.')
+      }
+
+      // Creating a resource creates its permanent identity
+      // and its first draft version.
       if (isNew) {
         const result = await createAdminResource(input)
 
@@ -265,33 +267,57 @@ export default function ResourceEditor() {
         throw new Error('Only a draft version can be saved.')
       }
 
-      // Preserve article content until the section editor is implemented.
-      const sections = detail.sections.map((section, index) => ({
-        heading: section.heading,
-        body: section.body,
-        image_path: section.image_path,
-        display_order: index,
-      }))
+      // Preserve the existing content blocks.
+      // This screen edits metadata only.
+      const contentBlocks: SaveResourceContentBlockInput[] =
+        detail.content_blocks.map((block, index) => ({
+          block_type: block.block_type,
+          content: block.content,
+          display_order: index,
+        }))
 
-      const references = detail.references.map(reference => ({
-        kind: reference.kind,
-        label: reference.label,
-        url: reference.url,
-        display_order: reference.display_order,
-        section_index:
-          reference.section_id === null
-            ? null
-            : detail.sections.findIndex(
-                section => section.id === reference.section_id
-              ),
-      }))
+      // Preserve references and their links to content blocks.
+      // The RPC expects a zero-based content_block_index,
+      // not the old section_id / section_index fields.
+      const references: SaveResourceReferenceInput[] =
+        detail.references.map(reference => {
+          const contentBlockIndex =
+            reference.content_block_id === null
+              ? null
+              : detail.content_blocks.findIndex(
+                  block => block.id === reference.content_block_id
+                )
+
+          if (
+            reference.content_block_id !== null &&
+            contentBlockIndex === -1
+          ) {
+            throw new Error(
+              'A reference points to a content block that could not be found.'
+            )
+          }
+
+          return {
+            kind: reference.kind,
+            label: reference.label,
+            url: reference.url,
+            display_order: reference.display_order,
+            content_block_index: contentBlockIndex,
+          }
+        })
 
       await saveAdminResourceDraft({
         version_id: versionId,
         ...input,
-        sections,
+        content_blocks: contentBlocks,
         references,
       })
+
+      // Refresh the selected version so the editor reflects
+      // the saved database values.
+      const updatedDetail = await getAdminResourceVersion(versionId)
+      setDetail(updatedDetail)
+      setFormFromVersion(updatedDetail)
 
       alert('Draft saved successfully.')
     } catch (err) {
@@ -520,7 +546,8 @@ export default function ResourceEditor() {
           </label>
 
           <p>
-            Selected version: <strong>Version {detail.version.version_number}</strong>
+            Selected version:{' '}
+            <strong>Version {detail.version.version_number}</strong>
             {' — '}
             {detail.version.status}
           </p>
@@ -646,53 +673,6 @@ export default function ResourceEditor() {
               </select>
             </label>
           </div>
-        </section>
-
-        <section className="resource-editor-card">
-          <h2>Resource Format</h2>
-
-          <label>
-            Format
-            <select
-              value={format}
-              onChange={event =>
-                setFormat(event.target.value as ResourceFormat)
-              }
-              disabled={isReadOnly || saving}
-            >
-              <option value="article">In-app Article</option>
-              <option value="video">External Video</option>
-              <option value="external_link">External Link</option>
-            </select>
-          </label>
-
-          {format === 'video' && (
-            <label>
-              Video URL
-              <input
-                type="url"
-                value={videoUrl}
-                onChange={event => setVideoUrl(event.target.value)}
-                required
-                placeholder="https://..."
-                disabled={isReadOnly || saving}
-              />
-            </label>
-          )}
-
-          {format === 'external_link' && (
-            <label>
-              Destination URL
-              <input
-                type="url"
-                value={externalUrl}
-                onChange={event => setExternalUrl(event.target.value)}
-                required
-                placeholder="https://..."
-                disabled={isReadOnly || saving}
-              />
-            </label>
-          )}
 
           <label>
             Thumbnail Path (optional)
@@ -705,16 +685,27 @@ export default function ResourceEditor() {
           </label>
         </section>
 
-        {format === 'article' && (
+        {!isNew && detail && (
           <section className="resource-editor-card">
-            <h2>Article Content</h2>
+            <h2>Content</h2>
             <p>
-              The section and reference editor will be added next.
-              {detail
-                ? ` This version currently has ${detail.sections.length} section(s) and ${detail.references.length} reference(s).`
-                : ' You can create the draft first; it will need at least one section before publishing.'}
+              This version contains {detail.content_blocks.length}{' '}
+              content block(s) and {detail.references.length}{' '}
+              reference(s).
             </p>
-          </section>
+
+            <button
+              type="button"
+              className="resource-editor-manage-content"
+              onClick={() =>
+                navigate(
+                  `/admin/resources/${id}/content?versionId=${detail.version.id}`
+                )
+              }
+            >
+              {isDraft ? 'Manage Content' : 'View Content'}
+            </button>
+                      </section>
         )}
 
         <div className="resource-editor-actions">

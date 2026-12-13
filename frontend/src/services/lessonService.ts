@@ -225,6 +225,7 @@ export async function createLessonInSupabase(): Promise<Lesson> {
   if (!createdLesson) {
     throw new Error('Lesson was created but could not be loaded.')
   }
+  console.log('NEWLY CREATED LESSON ID:', lesson.id)
 
   return createdLesson
 }

@@ -22,6 +22,7 @@ import QuizResult from './pages/QuizResult'
 import QuizHistory from './pages/QuizHistory'
 import MyQuizzes from './pages/MyQuizzes'
 import StudentQuizEditor from './pages/StudentQuizEditor'
+import ResourceDetail from './pages/ResourceDetail'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -31,6 +32,7 @@ import QuizManagement from './pages/QuizManagement'
 import AdminQuizEditor from './pages/AdminQuizEditor'
 import ResourceManagement from './pages/admin/ResourceManagement'
 import ResourceEditor from './pages/admin/ResourceEditor'
+import ResourceContentEditor from './pages/admin/ResourceContentEditor'
 
 // Temporary page until the real page is implemented.
 function StudentPlaceholder({ title }: { title: string }) {
@@ -68,6 +70,10 @@ export default function App() {
 
               {/* Resources */}
               <Route path="/resources-news" element={<Resources />} />
+              <Route
+                path="/resources-news/:resourceId"
+                element={<ResourceDetail />}
+              />
 
               {/* Quizzes */}
               <Route path="/quizzes" element={<QuizLibrary />} />
@@ -135,6 +141,10 @@ export default function App() {
               <Route
                 path="/admin/resources/new"
                 element={<ResourceEditor />}
+              />
+              <Route
+                path="/admin/resources/:id/content"
+                element={<ResourceContentEditor />}
               />
 
               <Route

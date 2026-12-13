@@ -147,3 +147,28 @@
     padding: 18px;
   }
 }
+
+.resource-editor-manage-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 20px;
+  border: 1px solid #3B7D4F;
+  border-radius: 8px;
+  background-color: #E9F0E4;
+  color: #263E30;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.resource-editor-manage-content:hover {
+  background-color: #3B7D4F;
+  color: #FFFFFF;
+  box-shadow: 0 3px 8px rgba(38, 62, 48, 0.15);
+}
+
+.resource-editor-manage-content:active {
+  transform: translateY(1px);
+}
