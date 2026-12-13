@@ -1,37 +1,25 @@
 
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   getResources,
+  getResourceCategories,
   type Resource,
   type ResourceCategory,
-  type ResourceType,
 } from '../services/resourceService'
 import '../styles/Resources.css'
 
-const categories = [
-  'All',
-  'Recycling',
-  'Energy',
-  'Food',
-  'Transportation',
-] as const
+type CategoryFilter = 'All' | string
+type TypeFilter = 'All' | string
 
-const resourceTypes: ('All' | ResourceType)[] = [
-  'All',
-  'Article',
-  'Guide',
-  'Update',
-]
-
-type CategoryFilter = typeof categories[number]
-type TypeFilter = 'All' | ResourceType
 export default function Resources() {
+  const navigate = useNavigate()
+
   const [resources, setResources] = useState<Resource[]>([])
+  const [categories, setCategories] = useState<ResourceCategory[]>([])
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('All')
   const [type, setType] = useState<TypeFilter>('All')
-  const [selectedResource, setSelectedResource] =
-    useState<Resource | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -43,10 +31,14 @@ export default function Resources() {
         setLoading(true)
         setError('')
 
-        const data = await getResources()
+        const [resourceData, categoryData] = await Promise.all([
+          getResources(),
+          getResourceCategories(),
+        ])
 
         if (isMounted) {
-          setResources(data.resources)
+          setResources(resourceData.resources)
+          setCategories(categoryData)
         }
       } catch (err) {
         console.error('Failed to load resources:', err)
@@ -68,6 +60,13 @@ export default function Resources() {
     }
   }, [])
 
+  // Get available content types from the resources currently loaded.
+  const resourceTypes = useMemo(() => {
+    return [...new Set(resources.map(resource => resource.type))]
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b))
+  }, [resources])
+
   const filteredResources = useMemo(() => {
     const query = search.trim().toLowerCase()
 
@@ -79,7 +78,7 @@ export default function Resources() {
         resource.category.toLowerCase().includes(query)
 
       const matchesCategory =
-        category === 'All' || resource.category === category
+        category === 'All' || resource.categoryId === category
 
       const matchesType =
         type === 'All' || resource.type === type
@@ -91,18 +90,24 @@ export default function Resources() {
   const isFiltering =
     search.trim() !== '' || category !== 'All' || type !== 'All'
 
-  const recommended = filteredResources.filter(
-    resource => resource.recommended
-  )
-
-  const recentlyAdded = filteredResources
-
   function openResource(resource: Resource) {
-    setSelectedResource(resource)
+    navigate(`/resources-news/${resource.id}`)
+  }
+
+  function clearFilters() {
+    setSearch('')
+    setCategory('All')
+    setType('All')
   }
 
   function formatDate(date: string) {
-    return new Date(`${date}T00:00:00`).toLocaleDateString('en', {
+    if (!date) return ''
+
+    const parsedDate = new Date(date)
+
+    if (Number.isNaN(parsedDate.getTime())) return ''
+
+    return parsedDate.toLocaleDateString('en', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -152,6 +157,7 @@ export default function Resources() {
             onChange={event => setSearch(event.target.value)}
             aria-label="Search resources"
           />
+
           {search && (
             <button
               type="button"
@@ -165,18 +171,30 @@ export default function Resources() {
 
         <div className="resources-filter-group">
           <span className="resources-filter-label">Explore topics</span>
+
           <div className="resources-category-filters">
+            <button
+              type="button"
+              className={`resources-filter-chip ${
+                category === 'All' ? 'active' : ''
+              }`}
+              onClick={() => setCategory('All')}
+              aria-pressed={category === 'All'}
+            >
+              All
+            </button>
+
             {categories.map(item => (
               <button
                 type="button"
-                key={item}
+                key={item.id}
                 className={`resources-filter-chip ${
-                  category === item ? 'active' : ''
+                  category === item.id ? 'active' : ''
                 }`}
-                onClick={() => setCategory(item)}
-                aria-pressed={category === item}
+                onClick={() => setCategory(item.id)}
+                aria-pressed={category === item.id}
               >
-                {item}
+                {item.name}
               </button>
             ))}
           </div>
@@ -184,7 +202,19 @@ export default function Resources() {
 
         <div className="resources-filter-group">
           <span className="resources-filter-label">Content type</span>
+
           <div className="resources-category-filters">
+            <button
+              type="button"
+              className={`resources-type-chip ${
+                type === 'All' ? 'active' : ''
+              }`}
+              onClick={() => setType('All')}
+              aria-pressed={type === 'All'}
+            >
+              All
+            </button>
+
             {resourceTypes.map(item => (
               <button
                 type="button"
@@ -202,159 +232,91 @@ export default function Resources() {
         </div>
       </section>
 
-      {!isFiltering && recommended.length > 0 && (
-        <section className="resources-section">
-          <div className="resources-section-heading">
-            <div>
-              <span className="resources-eyebrow">PICKED FOR YOU</span>
-              <h2>Recommended for you</h2>
-            </div>
-            <span className="resources-section-count">
-              {recommended.length} resources
-            </span>
-          </div>
-
-          <div className="resources-featured-grid">
-            {recommended.slice(0, 2).map(resource => (
-              <ResourceCard
-                key={resource.id}
-                resource={resource}
-                featured
-                onOpen={openResource}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
       <section className="resources-section">
         <div className="resources-section-heading">
           <div>
             <span className="resources-eyebrow">
               {isFiltering ? 'SEARCH RESULTS' : 'KEEP EXPLORING'}
             </span>
+
             <h2>
-              {isFiltering ? 'Matching resources' : 'Recently added'}
+              {isFiltering ? 'Matching resources' : 'Explore resources'}
             </h2>
           </div>
+
           <span className="resources-section-count">
-            {recentlyAdded.length} resources
+            {filteredResources.length} resources
           </span>
         </div>
 
-        {recentlyAdded.length > 0 ? (
+        {filteredResources.length > 0 ? (
           <div className="resources-grid">
-            {recentlyAdded.map(resource => (
+            {filteredResources.map(resource => (
               <ResourceCard
                 key={resource.id}
                 resource={resource}
                 onOpen={openResource}
+                formatDate={formatDate}
               />
             ))}
           </div>
         ) : (
           <div className="resources-empty">
-            <span>🔎</span>
+            <span aria-hidden="true">⌕</span>
             <h3>No resources found</h3>
             <p>
               Try another search term or change your filters.
             </p>
+
             <button
               type="button"
-              onClick={() => {
-                setSearch('')
-                setCategory('All')
-                setType('All')
-              }}
+              onClick={clearFilters}
             >
               Clear all filters
             </button>
           </div>
         )}
       </section>
-
-      {selectedResource && (
-        <div
-          className="resource-modal-overlay"
-          onClick={() => setSelectedResource(null)}
-        >
-          <article
-            className="resource-detail-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="resource-detail-title"
-            onClick={event => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="resource-modal-close"
-              onClick={() => setSelectedResource(null)}
-              aria-label="Close resource"
-            >
-              ×
-            </button>
-
-            <div className="resource-detail-art">
-              <span>{selectedResource.image}</span>
-            </div>
-
-            <div className="resource-detail-meta">
-              <span>{selectedResource.type}</span>
-              <span>{selectedResource.category}</span>
-              <span>{selectedResource.readTime} min read</span>
-            </div>
-
-            <h2 id="resource-detail-title">
-              {selectedResource.title}
-            </h2>
-
-            <p className="resource-detail-description">
-              {selectedResource.description}
-            </p>
-
-            <div className="resource-detail-content">
-              {selectedResource.content}
-            </div>
-
-            <span className="resource-detail-date">
-              Published {formatDate(selectedResource.publishedAt)}
-            </span>
-          </article>
-        </div>
-      )}
     </main>
   )
 }
 
 function ResourceCard({
   resource,
-  featured = false,
   onOpen,
+  formatDate,
 }: {
   resource: Resource
-  featured?: boolean
   onOpen: (resource: Resource) => void
+  formatDate: (date: string) => string
 }) {
-  const toneClass: Record<ResourceCategory, string> = {
-    Recycling: 'sage',
-    Energy: 'yellow',
-    Food: 'peach',
-    Transportation: 'blue',
-  }
-
   return (
-    <article
-      className={`resource-card ${featured ? 'featured' : ''}`}
-    >
-      <div className={`resource-card-art ${toneClass[resource.category]}`}>
-        <span>{resource.image}</span>
-        <span className="resource-card-type">{resource.type}</span>
+    <article className="resource-card">
+      <div className="resource-card-art">
+        {resource.imageUrl ? (
+          <img
+            src={resource.imageUrl}
+            alt=""
+            loading="lazy"
+          />
+        ) : (
+          <div className="resource-card-placeholder" aria-hidden="true">
+            <span>Green Habit</span>
+          </div>
+        )}
+
+        <span className="resource-card-type">
+          {resource.type}
+        </span>
       </div>
 
       <div className="resource-card-body">
         <div className="resource-card-meta">
           <span>{resource.category}</span>
-          <span>{resource.readTime} min read</span>
+
+          {resource.publishedAt && (
+            <span>{formatDate(resource.publishedAt)}</span>
+          )}
         </div>
 
         <h3>{resource.title}</h3>

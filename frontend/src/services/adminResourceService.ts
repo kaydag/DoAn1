@@ -4,16 +4,26 @@ import { supabase } from '../lib/supabase'
 import type {
   AdminResource,
   AdminResourceCategory,
-  AdminResourceSection,
+  AdminResourceContentBlock,
   AdminResourceReference,
   AdminResourceVersion,
   AdminResourceVersionDetail,
   CreateAdminResourceInput,
-  SaveAdminResourceCategoryInput,
-  SaveAdminResourceDraftInput,
   CreateAdminResourceResult,
+  SaveAdminResourceDraftInput,
   SaveAdminResourceDraftResult,
 } from '../types/adminResource'
+
+// ---------------------------------------------
+// Types
+// ---------------------------------------------
+
+interface SaveAdminResourceCategoryInput {
+  category_id: string | null
+  name: string
+  display_order: number
+  is_active: boolean
+}
 
 // ---------------------------------------------
 // Helpers
@@ -109,11 +119,11 @@ export async function getAdminResourceVersion(
   throwIfError(versionError)
 
   const [
-    { data: sections, error: sectionsError },
+    { data: contentBlocks, error: contentBlocksError },
     { data: references, error: referencesError },
   ] = await Promise.all([
     supabase
-      .from('resource_sections')
+      .from('resource_content_blocks')
       .select('*')
       .eq('version_id', versionId)
       .order('display_order', { ascending: true }),
@@ -125,12 +135,12 @@ export async function getAdminResourceVersion(
       .order('display_order', { ascending: true }),
   ])
 
-  throwIfError(sectionsError)
+  throwIfError(contentBlocksError)
   throwIfError(referencesError)
 
   return {
     version: version as AdminResourceVersion,
-    sections: (sections ?? []) as AdminResourceSection[],
+    content_blocks: (contentBlocks ?? []) as AdminResourceContentBlock[],
     references: (references ?? []) as AdminResourceReference[],
   }
 }
@@ -148,11 +158,8 @@ export async function createAdminResource(
       p_title: input.title,
       p_description: input.description,
       p_category_id: input.category_id,
-      p_format: input.format,
       p_editorial_type: input.editorial_type,
-      p_thumbnail_path: input.thumbnail_path ?? null,
-      p_video_url: input.video_url ?? null,
-      p_external_url: input.external_url ?? null,
+      p_thumbnail_path: input.thumbnail_path,
     }
   )
 
@@ -194,12 +201,9 @@ export async function saveAdminResourceDraft(
       p_title: input.title,
       p_description: input.description,
       p_category_id: input.category_id,
-      p_format: input.format,
       p_editorial_type: input.editorial_type,
-      p_thumbnail_path: input.thumbnail_path ?? null,
-      p_video_url: input.video_url ?? null,
-      p_external_url: input.external_url ?? null,
-      p_sections: input.sections,
+      p_thumbnail_path: input.thumbnail_path,
+      p_content_blocks: input.content_blocks,
       p_references: input.references,
     }
   )

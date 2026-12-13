@@ -1,45 +1,33 @@
 
-export type ResourceFormat = 'article' | 'video' | 'external_link'
-
 export type ResourceEditorialType = 'article' | 'guide' | 'update'
 
-export type ResourceVersionStatus = 'draft' | 'published' | 'superseded'
+export type ResourceStatus = 'draft' | 'published' | 'superseded'
+
+export type ResourceBlockType = 'text' | 'image' | 'video' | 'link'
 
 export type ResourceReferenceKind = 'source' | 'image_credit'
 
-export type AdminResourceCategory = {
+export interface AdminResourceCategory {
   id: string
   name: string
+  description: string | null
   is_active: boolean
   display_order: number
-  created_by: string
   created_at: string
   updated_at: string
 }
 
-export type AdminResource = {
-  id: string
-  current_published_version_id: string | null
-  created_by: string
-  created_at: string
-  archived_at: string | null
-  versions: AdminResourceVersion[]
-}
-
-export type AdminResourceVersion = {
+export interface AdminResourceVersion {
   id: string
   resource_id: string
   category_id: string
   version_number: number
   title: string
   description: string
-  format: ResourceFormat
   editorial_type: ResourceEditorialType
   thumbnail_path: string | null
-  video_url: string | null
-  external_url: string | null
-  status: ResourceVersionStatus
-  created_by: string
+  status: ResourceStatus
+  created_by: string | null
   updated_by: string | null
   published_by: string | null
   created_at: string
@@ -47,19 +35,58 @@ export type AdminResourceVersion = {
   published_at: string | null
 }
 
-export type AdminResourceSection = {
+export interface AdminResource {
   id: string
-  version_id: string
-  heading: string
-  body: string
-  image_path: string | null
-  display_order: number
+  current_published_version_id: string | null
+  created_by: string | null
+  created_at: string
+  archived_at: string | null
+  versions: AdminResourceVersion[]
 }
 
-export type AdminResourceReference = {
+export interface TextBlockContent {
+  heading?: string
+  body: string
+}
+
+export interface ImageBlockContent {
+  image_path: string
+  caption?: string
+  alt_text?: string
+}
+
+export interface VideoBlockContent {
+  url: string
+  title?: string
+  description?: string
+}
+
+export interface LinkBlockContent {
+  url: string
+  title?: string
+  description?: string
+}
+
+export type ResourceBlockContent =
+  | TextBlockContent
+  | ImageBlockContent
+  | VideoBlockContent
+  | LinkBlockContent
+
+export interface AdminResourceContentBlock {
   id: string
   version_id: string
-  section_id: string | null
+  block_type: ResourceBlockType
+  content: ResourceBlockContent
+  display_order: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AdminResourceReference {
+  id: string
+  version_id: string
+  content_block_id: string | null
   kind: ResourceReferenceKind
   label: string
   url: string
@@ -67,70 +94,51 @@ export type AdminResourceReference = {
   created_at: string
 }
 
-export type AdminResourceVersionDetail = {
+export interface AdminResourceVersionDetail {
   version: AdminResourceVersion
-  sections: AdminResourceSection[]
+  content_blocks: AdminResourceContentBlock[]
   references: AdminResourceReference[]
 }
 
-// Payloads sent to admin_save_resource_draft()
-
-export type ResourceSectionInput = {
-  heading: string
-  body: string
-  image_path?: string | null
-  display_order: number
-}
-
-export type ResourceReferenceInput = {
-  kind: ResourceReferenceKind
-  label: string
-  url: string
-  display_order: number
-
-  // Zero-based index into the sections array.
-  // Null means the reference belongs at the bottom of the article.
-  section_index: number | null
-}
-
-export type CreateAdminResourceInput = {
+export interface CreateAdminResourceInput {
   title: string
   description: string
   category_id: string
-  format: ResourceFormat
   editorial_type: ResourceEditorialType
-  thumbnail_path?: string | null
-  video_url?: string | null
-  external_url?: string | null
+  thumbnail_path: string | null
 }
 
-export type SaveAdminResourceDraftInput = {
-  version_id: string
-  title: string
-  description: string
-  category_id: string
-  format: ResourceFormat
-  editorial_type: ResourceEditorialType
-  thumbnail_path?: string | null
-  video_url?: string | null
-  external_url?: string | null
-  sections: ResourceSectionInput[]
-  references: ResourceReferenceInput[]
-}
-
-export type SaveAdminResourceCategoryInput = {
-  category_id: string | null
-  name: string
-  display_order: number
-  is_active: boolean
-}
-
-export type CreateAdminResourceResult = {
+export interface CreateAdminResourceResult {
   resource_id: string
   version_id: string
 }
 
-export type SaveAdminResourceDraftResult = {
+export interface SaveResourceContentBlockInput {
+  block_type: ResourceBlockType
+  content: ResourceBlockContent
+  display_order: number
+}
+
+export interface SaveResourceReferenceInput {
+  kind: ResourceReferenceKind
+  label: string
+  url: string
+  display_order: number
+  content_block_index: number | null
+}
+
+export interface SaveAdminResourceDraftInput {
   version_id: string
-  section_ids: string[]
+  title: string
+  description: string
+  category_id: string
+  editorial_type: ResourceEditorialType
+  thumbnail_path: string | null
+  content_blocks: SaveResourceContentBlockInput[]
+  references: SaveResourceReferenceInput[]
+}
+
+export interface SaveAdminResourceDraftResult {
+  version_id: string
+  content_block_ids: string[]
 }

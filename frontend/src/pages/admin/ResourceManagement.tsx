@@ -87,8 +87,10 @@ export default function ResourceManagement() {
   function getCategoryName(categoryId: string | undefined) {
     if (!categoryId) return 'Uncategorized'
 
-    return categories.find(category => category.id === categoryId)?.name
+    return (
+      categories.find(category => category.id === categoryId)?.name
       ?? 'Unknown category'
+    )
   }
 
   const filteredResources = useMemo(() => {
@@ -114,12 +116,15 @@ export default function ResourceManagement() {
         case 'published':
           matchesStatus = !!publishedVersion && !resource.archived_at
           break
+
         case 'draft':
           matchesStatus = !!draftVersion && !resource.archived_at
           break
+
         case 'archived':
           matchesStatus = !!resource.archived_at
           break
+
         case 'unpublished':
           matchesStatus =
             !publishedVersion && !draftVersion && !resource.archived_at
@@ -158,6 +163,7 @@ export default function ResourceManagement() {
       )
     } catch (err) {
       console.error('Failed to create resource draft:', err)
+
       setActionError(
         err instanceof Error
           ? err.message
@@ -188,6 +194,7 @@ export default function ResourceManagement() {
       await loadData()
     } catch (err) {
       console.error('Failed to archive resource:', err)
+
       setActionError(
         err instanceof Error
           ? err.message
@@ -227,7 +234,11 @@ export default function ResourceManagement() {
     return (
       <main className="admin-resources-page">
         <h1>Resources & News</h1>
-        <p className="admin-resources-error" role="alert">{error}</p>
+
+        <p className="admin-resources-error" role="alert">
+          {error}
+        </p>
+
         <button
           type="button"
           className="admin-resource-primary-button"
@@ -243,8 +254,12 @@ export default function ResourceManagement() {
     <main className="admin-resources-page">
       <header className="admin-resources-header">
         <div>
-          <span className="admin-resources-eyebrow">CONTENT MANAGEMENT</span>
+          <span className="admin-resources-eyebrow">
+            CONTENT MANAGEMENT
+          </span>
+
           <h1>Resources & News</h1>
+
           <p>
             Create and manage educational articles, guides, videos,
             and external resources.
@@ -263,6 +278,7 @@ export default function ResourceManagement() {
       {actionError && (
         <div className="admin-resources-error" role="alert">
           {actionError}
+
           <button
             type="button"
             onClick={() => setActionError('')}
@@ -278,24 +294,31 @@ export default function ResourceManagement() {
           <span>Total resources</span>
           <strong>{resources.length}</strong>
         </div>
+
         <div className="admin-resource-stat">
           <span>Published</span>
           <strong>
-            {resources.filter(
-              resource =>
-                !!getPublishedVersion(resource) && !resource.archived_at
-            ).length}
+            {
+              resources.filter(
+                resource =>
+                  !!getPublishedVersion(resource) && !resource.archived_at
+              ).length
+            }
           </strong>
         </div>
+
         <div className="admin-resource-stat">
           <span>Drafts</span>
           <strong>
-            {resources.filter(
-              resource =>
-                !!getDraftVersion(resource) && !resource.archived_at
-            ).length}
+            {
+              resources.filter(
+                resource =>
+                  !!getDraftVersion(resource) && !resource.archived_at
+              ).length
+            }
           </strong>
         </div>
+
         <div className="admin-resource-stat">
           <span>Archived</span>
           <strong>
@@ -335,6 +358,7 @@ export default function ResourceManagement() {
             aria-label="Filter by category"
           >
             <option value="all">All categories</option>
+
             {categories.map(category => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -371,7 +395,7 @@ export default function ResourceManagement() {
                 <tr>
                   <th>Resource</th>
                   <th>Category</th>
-                  <th>Format</th>
+                  <th>Type</th>
                   <th>Status</th>
                   <th>Last published</th>
                   <th>Actions</th>
@@ -392,6 +416,7 @@ export default function ResourceManagement() {
                           <strong>
                             {version?.title ?? 'Untitled resource'}
                           </strong>
+
                           <span>
                             {version
                               ? `Version ${version.version_number}`
@@ -405,8 +430,8 @@ export default function ResourceManagement() {
                       </td>
 
                       <td>
-                        {version?.format
-                          ? version.format.replace('_', ' ')
+                        {version?.editorial_type
+                          ? version.editorial_type.replace('_', ' ')
                           : '—'}
                       </td>
 

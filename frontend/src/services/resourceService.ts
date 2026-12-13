@@ -1,163 +1,359 @@
 
-export type ResourceCategory =
-  | 'Recycling'
-  | 'Energy'
-  | 'Food'
-  | 'Transportation'
+import { supabase } from '../lib/supabase'
 
-export type ResourceType = 'Article' | 'Guide' | 'Update'
+// ======================================================
+// TYPES
+// ======================================================
+
+export type ResourceCategory = {
+  id: string
+  name: string
+}
+
+export type ResourceType = string
 
 export type Resource = {
   id: string
+  versionId: string
   title: string
   description: string
-  content: string
-  category: ResourceCategory
+  categoryId: string
+  category: string
   type: ResourceType
-  readTime: number
-  image: string
+  thumbnailPath: string | null
+  imageUrl: string | null
   publishedAt: string
-  featured: boolean
-  recommended: boolean
 }
 
 export type ResourcePageData = {
   resources: Resource[]
 }
 
-const mockResources: Resource[] = [
-  {
-    id: 'recycling-basics',
-    title: 'A better way to sort waste',
-    description: 'Learn how to separate everyday waste and avoid common recycling mistakes.',
-    content: `Recycling starts with knowing what belongs in each bin.
+export type TextBlockContent = {
+  heading?: string
+  body: string
+}
 
-Separate recyclable materials such as paper, cardboard, metal cans, and suitable plastic containers from general waste.
+export type ImageBlockContent = {
+  image_path: string
+  caption?: string
+  alt_text?: string
+}
 
-Before recycling containers, empty them and remove leftover food or liquid. Keep paper and cardboard dry, and check your local recycling guidelines because accepted materials can vary.
+export type VideoBlockContent = {
+  url: string
+  title?: string
+  description?: string
+}
 
-Remember: when in doubt, check before placing an item in the recycling bin.`,
-    category: 'Recycling',
-    type: 'Guide',
-    readTime: 5,
-    image: '♻️',
-    publishedAt: '2026-12-01',
-    featured: true,
-    recommended: true,
-  },
-  {
-    id: 'save-energy-home',
-    title: 'Saving energy at home',
-    description: 'Small changes to your daily routine can reduce unnecessary electricity use.',
-    content: `Saving energy does not always require expensive equipment.
+export type LinkBlockContent = {
+  url: string
+  title?: string
+  description?: string
+}
 
-Turn off lights when leaving an empty room, unplug chargers when they are not in use, and make use of natural daylight.
+export type ResourceContentBlock =
+  | {
+      id: string
+      block_type: 'text'
+      content: TextBlockContent
+      display_order: number
+    }
+  | {
+      id: string
+      block_type: 'image'
+      content: ImageBlockContent
+      display_order: number
+    }
+  | {
+      id: string
+      block_type: 'video'
+      content: VideoBlockContent
+      display_order: number
+    }
+  | {
+      id: string
+      block_type: 'link'
+      content: LinkBlockContent
+      display_order: number
+    }
 
-When using air conditioning, choose a comfortable temperature instead of setting it unnecessarily low. Clean filters regularly to help appliances operate efficiently.
+export type ResourceReference = {
+  id: string
+  content_block_id: string | null
+  kind: string
+  label: string
+  url: string | null
+  display_order: number
+}
 
-Small actions become more effective when they are practiced consistently.`,
-    category: 'Energy',
-    type: 'Article',
-    readTime: 4,
-    image: '💡',
-    publishedAt: '2026-11-29',
-    featured: true,
-    recommended: true,
-  },
-  {
-    id: 'food-waste',
-    title: 'Making the most of your food',
-    description: 'Simple ways to plan meals, store ingredients, and reduce food waste.',
-    content: `Food waste can often be reduced before food even reaches the kitchen.
+export type ResourceReaderData = {
+  versionId: string
+  resourceId: string
+  versionNumber: number
+  title: string
+  description: string | null
+  type: string
+  thumbnailPath: string | null
+  publishedAt: string | null
+  blocks: ResourceContentBlock[]
+  references: ResourceReference[]
+}
 
-Plan meals before shopping, make a shopping list, and buy quantities that you can realistically use.
+export type ResourceReadSession = {
+  sessionId: string
+  versionId: string
+}
 
-Store ingredients properly and place food that should be used soon where it is easy to see.
+// ======================================================
+// HELPERS
+// ======================================================
 
-Leftovers can become ingredients for another meal. Before throwing something away, consider whether it can still be safely used.`,
-    category: 'Food',
-    type: 'Guide',
-    readTime: 6,
-    image: '🥬',
-    publishedAt: '2026-11-27',
-    featured: false,
-    recommended: true,
-  },
-  {
-    id: 'sustainable-transport',
-    title: 'Rethinking everyday travel',
-    description: 'Explore walking, cycling, and public transportation for shorter journeys.',
-    content: `The way we travel affects energy use and emissions.
-
-For suitable short journeys, consider walking or cycling. Public transportation can also reduce the number of individual vehicles needed on the road.
-
-Planning several errands into one trip may help avoid unnecessary journeys.
-
-Choose options that are practical and safe for your circumstances.`,
-    category: 'Transportation',
-    type: 'Article',
-    readTime: 4,
-    image: '🚲',
-    publishedAt: '2026-11-24',
-    featured: false,
-    recommended: false,
-  },
-  {
-    id: 'reusable-items',
-    title: 'Everyday reusable alternatives',
-    description: 'Discover practical reusable items that can replace common disposable products.',
-    content: `Reusable products can help reduce the amount of single-use waste we create.
-
-A reusable water bottle, shopping bag, or food container can be useful alternatives to disposable products.
-
-Start with items you already use frequently. There is no need to replace everything at once.
-
-The most sustainable choice is often the one you can use regularly and maintain for a long time.`,
-    category: 'Recycling',
-    type: 'Article',
-    readTime: 3,
-    image: '🛍️',
-    publishedAt: '2026-11-22',
-    featured: false,
-    recommended: false,
-  },
-  {
-    id: 'green-habit-update',
-    title: 'Welcome to Green Habit resources',
-    description: 'A quick introduction to the learning materials available in Green Habit.',
-    content: `Welcome to the Green Habit resource library.
-
-Here you can explore educational articles, practical guides, and updates about sustainable consumption.
-
-Use the categories and search bar to find information related to your interests.
-
-Learning is a continuous process. Start with one topic and explore at your own pace.`,
-    category: 'Food',
-    type: 'Update',
-    readTime: 2,
-    image: '🌱',
-    publishedAt: '2026-11-20',
-    featured: false,
-    recommended: false,
-  },
-]
-
-export async function getResources(): Promise<ResourcePageData> {
-  await new Promise(resolve => setTimeout(resolve, 250))
-
-  return {
-    resources: [...mockResources].sort(
-      (a, b) =>
-        new Date(b.publishedAt).getTime() -
-        new Date(a.publishedAt).getTime()
-    ),
+function throwIfError(error: { message: string } | null) {
+  if (error) {
+    throw new Error(error.message)
   }
 }
 
-export async function getResourceById(
-  id: string
-): Promise<Resource | null> {
-  await new Promise(resolve => setTimeout(resolve, 150))
+export function getResourceImageUrl(
+  path: string | null | undefined
+): string | null {
+  if (!path) return null
 
-  return mockResources.find(resource => resource.id === id) ?? null
+  const { data } = supabase.storage
+    .from('resource-images')
+    .getPublicUrl(path)
+
+  return data.publicUrl
+}
+
+// ======================================================
+// STUDENT RESOURCE LIBRARY
+// ======================================================
+
+export async function getResourceCategories(): Promise<ResourceCategory[]> {
+  const { data, error } = await supabase
+    .from('resource_categories')
+    .select('id, name')
+    .eq('is_active', true)
+    .order('display_order')
+
+  throwIfError(error)
+
+  return data ?? []
+}
+
+export async function getResources(): Promise<ResourcePageData> {
+  // RLS limits students to resources they can currently access.
+  const { data: resourceRows, error: resourceError } = await supabase
+    .from('resources')
+    .select('id, current_published_version_id')
+    .is('archived_at', null)
+    .not('current_published_version_id', 'is', null)
+
+  throwIfError(resourceError)
+
+  const resources = resourceRows ?? []
+
+  if (resources.length === 0) {
+    return { resources: [] }
+  }
+
+  const versionIds = resources
+    .map(resource => resource.current_published_version_id)
+    .filter((id): id is string => Boolean(id))
+
+  const { data: versions, error: versionError } = await supabase
+    .from('resource_versions')
+    .select(`
+      id,
+      resource_id,
+      category_id,
+      title,
+      description,
+      editorial_type,
+      thumbnail_path,
+      published_at,
+      status
+    `)
+    .in('id', versionIds)
+    .eq('status', 'published')
+
+  throwIfError(versionError)
+
+  const versionRows = versions ?? []
+
+  if (versionRows.length === 0) {
+    return { resources: [] }
+  }
+
+  const categoryIds = [
+    ...new Set(versionRows.map(version => version.category_id)),
+  ]
+
+  const { data: categories, error: categoryError } = await supabase
+    .from('resource_categories')
+    .select('id, name')
+    .in('id', categoryIds)
+    .eq('is_active', true)
+
+  throwIfError(categoryError)
+
+  const categoryMap = new Map(
+    (categories ?? []).map(category => [category.id, category.name])
+  )
+
+  const resourceMap = new Map(
+    resources.map(resource => [
+      resource.id,
+      resource.current_published_version_id,
+    ])
+  )
+
+  const result: Resource[] = versionRows
+    .filter(version =>
+      resourceMap.get(version.resource_id) === version.id &&
+      categoryMap.has(version.category_id)
+    )
+    .map(version => ({
+      id: version.resource_id,
+      versionId: version.id,
+      title: version.title,
+      description: version.description ?? '',
+      categoryId: version.category_id,
+      category: categoryMap.get(version.category_id)!,
+      type: version.editorial_type,
+      thumbnailPath: version.thumbnail_path,
+      imageUrl: getResourceImageUrl(version.thumbnail_path),
+      publishedAt: version.published_at ?? '',
+    }))
+    .sort(
+      (a, b) =>
+        new Date(b.publishedAt).getTime() -
+        new Date(a.publishedAt).getTime()
+    )
+
+  return { resources: result }
+}
+
+// ======================================================
+// RESOURCE READER
+// ======================================================
+
+export async function getResourceReaderData(
+  versionId: string
+): Promise<ResourceReaderData> {
+  const { data: version, error: versionError } = await supabase
+    .from('resource_versions')
+    .select(`
+      id,
+      resource_id,
+      version_number,
+      title,
+      description,
+      editorial_type,
+      thumbnail_path,
+      published_at
+    `)
+    .eq('id', versionId)
+    .single()
+
+  throwIfError(versionError)
+
+  if (!version) {
+  throw new Error('Resource version not found or unavailable.')
+  }
+
+  const { data: blocks, error: blocksError } = await supabase
+    .from('resource_content_blocks')
+    .select('id, block_type, content, display_order')
+    .eq('version_id', versionId)
+    .order('display_order')
+
+  throwIfError(blocksError)
+
+  const { data: references, error: referencesError } = await supabase
+    .from('resource_references')
+    .select(`
+      id,
+      content_block_id,
+      kind,
+      label,
+      url,
+      display_order
+    `)
+    .eq('version_id', versionId)
+    .order('display_order')
+
+  throwIfError(referencesError)
+
+  return {
+    versionId: version.id,
+    resourceId: version.resource_id,
+    versionNumber: version.version_number,
+    title: version.title,
+    description: version.description,
+    type: version.editorial_type,
+    thumbnailPath: version.thumbnail_path,
+    publishedAt: version.published_at,
+    blocks: (blocks ?? []) as ResourceContentBlock[],
+    references: references ?? [],
+  }
+}
+
+// ======================================================
+// READING SESSION
+// ======================================================
+
+export async function startReading(
+  resourceId: string
+): Promise<ResourceReadSession> {
+  const { data, error } = await supabase.rpc(
+    'start_resource_read_session',
+    { p_resource_id: resourceId }
+  )
+
+  throwIfError(error)
+
+  if (!data) {
+    throw new Error('Unable to start reading session.')
+  }
+
+  const sessionId = data as string
+
+  // The RPC determines which published version this visit uses.
+  const readerData = await getResourceReaderDataForSession(sessionId)
+
+  return {
+    sessionId,
+    versionId: readerData.versionId,
+  }
+}
+
+async function getResourceReaderDataForSession(
+  sessionId: string
+): Promise<ResourceReaderData> {
+  const { data: versionId, error } = await supabase.rpc(
+    'resume_resource_read_session',
+    { p_session_id: sessionId }
+  )
+
+  throwIfError(error)
+
+  if (!versionId) {
+    throw new Error('Unable to retrieve the resource version.')
+  }
+
+  return getResourceReaderData(versionId as string)
+}
+
+export async function completeReading(
+  sessionId: string
+): Promise<void> {
+  const { error } = await supabase.rpc(
+    'complete_resource_read_session',
+    { p_session_id: sessionId }
+  )
+
+  throwIfError(error)
 }
