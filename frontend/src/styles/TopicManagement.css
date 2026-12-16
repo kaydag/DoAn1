@@ -1,0 +1,533 @@
+
+/* =========================================
+   TOPIC MANAGEMENT
+   Green Habit Admin
+========================================= */
+
+.topic-management-page {
+  --topic-green: #36784e;
+  --topic-green-dark: #285e3c;
+  --topic-green-soft: #edf4eb;
+  --topic-dark: #243b2e;
+  --topic-text: #35463b;
+  --topic-muted: #829087;
+  --topic-border: #e4e9e1;
+  --topic-surface: #ffffff;
+  --topic-background: #f8f9f5;
+  --topic-danger: #a34e42;
+
+  width: 100%;
+  min-height: 100%;
+  color: var(--topic-dark);
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.topic-management-page *,
+.topic-management-page *::before,
+.topic-management-page *::after {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
+
+.topic-management-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 42px;
+}
+
+.topic-management-header h1 {
+  margin: 0;
+  color: var(--topic-dark);
+  font-size: 32px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.topic-management-header p {
+  margin: 10px 0 0;
+  color: var(--topic-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.topic-primary-button,
+.topic-secondary-button,
+.topic-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 17px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.topic-primary-button {
+  border: 1px solid var(--topic-green);
+  background: var(--topic-green);
+  color: white;
+  box-shadow: 0 3px 8px rgba(54, 120, 78, 0.12);
+}
+
+.topic-primary-button:hover:not(:disabled) {
+  background: var(--topic-green-dark);
+  border-color: var(--topic-green-dark);
+  box-shadow: 0 5px 12px rgba(54, 120, 78, 0.18);
+  transform: translateY(-1px);
+}
+
+.topic-secondary-button {
+  border: 1px solid var(--topic-border);
+  background: white;
+  color: var(--topic-text);
+}
+
+.topic-secondary-button:hover:not(:disabled) {
+  border-color: #a8c6ac;
+  background: var(--topic-green-soft);
+  color: var(--topic-green-dark);
+}
+
+.topic-text-button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.topic-text-button.archive {
+  color: var(--topic-muted);
+}
+
+.topic-text-button.archive:hover {
+  background: #fff1ee;
+  color: var(--topic-danger);
+}
+
+.topic-text-button.restore {
+  color: var(--topic-green);
+}
+
+.topic-text-button.restore:hover {
+  background: var(--topic-green-soft);
+}
+
+.topic-management-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.topic-management-page button:focus-visible,
+.topic-management-page input:focus-visible,
+.topic-management-page textarea:focus-visible {
+  outline: 3px solid rgba(54, 120, 78, 0.2);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   CONTENT LAYOUT
+========================================= */
+
+.topic-management-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 26px;
+  align-items: start;
+}
+
+.topic-management-layout:not(.with-form) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.topic-list-panel {
+  min-width: 0;
+}
+
+/* =========================================
+   SECTION HEADING
+========================================= */
+
+.topic-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.topic-section-heading h2 {
+  margin: 0;
+  color: var(--topic-dark);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.topic-section-heading > span {
+  padding: 6px 11px;
+  border: 1px solid var(--topic-border);
+  border-radius: 20px;
+  background: white;
+  color: var(--topic-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* =========================================
+   TOPIC LIST AND CARDS
+========================================= */
+
+.topic-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  min-width: 0;
+  min-height: 215px;
+  padding: 22px;
+  border: 1px solid var(--topic-border);
+  border-radius: 14px;
+  background: var(--topic-surface);
+  box-shadow: 0 2px 7px rgba(38, 62, 48, 0.025);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.topic-card:hover {
+  border-color: #cbdaca;
+  box-shadow: 0 7px 20px rgba(38, 62, 48, 0.07);
+  transform: translateY(-2px);
+}
+
+.topic-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topic-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.topic-card-title-row h3 {
+  margin: 0;
+  color: var(--topic-dark);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+
+.topic-card-main p {
+  margin: 0;
+  color: #758278;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.topic-card-id {
+  display: inline-block;
+  margin-top: 3px;
+  color: #9aa49b;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* =========================================
+   STATUS
+========================================= */
+
+.topic-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.topic-status.active {
+  background: #edf5eb;
+  color: #36784e;
+}
+
+.topic-status.archived {
+  background: #f0f1ef;
+  color: #7b827d;
+}
+
+/* =========================================
+   CARD ACTIONS
+========================================= */
+
+.topic-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0eb;
+}
+
+.topic-card-actions .topic-secondary-button {
+  min-height: 36px;
+  padding: 8px 13px;
+  font-size: 12px;
+}
+
+.topic-card-actions .topic-text-button {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+/* =========================================
+   CREATE / EDIT FORM
+========================================= */
+
+.topic-form-panel {
+  position: sticky;
+  top: 20px;
+  padding: 23px;
+  border: 1px solid var(--topic-border);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 3px 12px rgba(38, 62, 48, 0.035);
+}
+
+.topic-form-panel .topic-section-heading {
+  margin-bottom: 22px;
+}
+
+.topic-form-panel .topic-section-heading h2 {
+  font-size: 18px;
+}
+
+.topic-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.topic-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.topic-form-field label {
+  color: var(--topic-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.topic-form-field input,
+.topic-form-field textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--topic-border);
+  border-radius: 9px;
+  background: #fdfefc;
+  color: var(--topic-dark);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.topic-form-field input::placeholder,
+.topic-form-field textarea::placeholder {
+  color: #a4ada5;
+}
+
+.topic-form-field input:focus,
+.topic-form-field textarea:focus {
+  border-color: var(--topic-green);
+  background: white;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(54, 120, 78, 0.1);
+}
+
+.topic-form-field textarea {
+  min-height: 125px;
+  resize: vertical;
+}
+
+.topic-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 16px;
+  border-top: 1px solid var(--topic-border);
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.topic-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 250px;
+  padding: 35px 20px;
+  border: 1px dashed #cfdacf;
+  border-radius: 14px;
+  background: #fcfdfa;
+  text-align: center;
+}
+
+.topic-empty-state h3 {
+  margin: 0;
+  color: var(--topic-dark);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.topic-empty-state p {
+  margin: 0 0 10px;
+  color: var(--topic-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.topic-error {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border: 1px solid #f0d4ce;
+  border-radius: 9px;
+  background: #fff5f2;
+  color: #a33e2c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   LOADING STATE
+========================================= */
+
+.topic-management-page > p {
+  color: var(--topic-muted);
+  font-size: 14px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+  .topic-management-layout {
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 18px;
+  }
+
+  .topic-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .topic-management-layout,
+  .topic-management-layout:not(.with-form) {
+    grid-template-columns: 1fr;
+  }
+
+  .topic-form-panel {
+    position: static;
+  }
+
+  .topic-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .topic-management-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 30px;
+  }
+
+  .topic-management-header h1 {
+    font-size: 26px;
+  }
+
+  .topic-management-header .topic-primary-button {
+    width: 100%;
+  }
+
+  .topic-list {
+    grid-template-columns: 1fr;
+  }
+
+  .topic-card {
+    min-height: auto;
+    padding: 18px;
+  }
+
+  .topic-card-actions {
+    gap: 7px;
+  }
+
+  .topic-card-actions .topic-text-button {
+    margin-left: 0;
+  }
+
+  .topic-form-panel {
+    padding: 18px;
+  }
+}
