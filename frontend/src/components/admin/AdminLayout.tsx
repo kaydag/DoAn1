@@ -58,8 +58,12 @@ export default function AdminLayout() {
             <span>♙</span> Accounts
           </NavLink>
 
-          <NavLink to="/admin/learning" className="admin-nav-item">
+          <NavLink to="/admin/learning" end className="admin-nav-item">
             <span>▤</span> Learning Content
+          </NavLink>
+
+          <NavLink to="/admin/learning/topics" className="admin-nav-item">
+            <span>◈</span> Topics
           </NavLink>
 
           <NavLink to="/admin/resources" className="admin-nav-item">

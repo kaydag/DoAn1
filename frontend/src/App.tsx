@@ -33,6 +33,8 @@ import AdminQuizEditor from './pages/AdminQuizEditor'
 import ResourceManagement from './pages/admin/ResourceManagement'
 import ResourceEditor from './pages/admin/ResourceEditor'
 import ResourceContentEditor from './pages/admin/ResourceContentEditor'
+import TopicManagement from './pages/admin/TopicManagement'
+import LearningTreeEditor from './pages/admin/LearningTreeEditor'
 
 // Temporary page until the real page is implemented.
 function StudentPlaceholder({ title }: { title: string }) {
@@ -150,6 +152,14 @@ export default function App() {
               <Route
                 path="/admin/resources/:id/edit"
                 element={<ResourceEditor />}
+              />
+              <Route
+                path="/admin/learning/topics"
+                element={<TopicManagement />}
+              />
+              <Route
+                path="/admin/learning/topics/:topicId/tree"
+                element={<LearningTreeEditor />}
               />
             </Route>
           </Route>

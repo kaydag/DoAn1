@@ -347,6 +347,20 @@ export default function EditLesson() {
       }
     }
 
+    // Warn before immediately updating published content.
+    if (lesson.published && !shouldPublish) {
+      const confirmed = window.confirm(
+        'This lesson is currently published.\n\n' +
+        'Saving these changes will immediately update the content ' +
+        'students see when they access this lesson.\n\n' +
+        'Existing student progress will be preserved, but students ' +
+        'may encounter changed content.\n\n' +
+        'Do you want to continue?'
+      )
+
+      if (!confirmed) return
+    }
+
     setSaving(true)
     setSavedMessage('')
 
@@ -373,9 +387,11 @@ export default function EditLesson() {
       setSelectedPrerequisites(savedLesson.prerequisiteIds)
 
       setSavedMessage(
-        shouldPublish
-          ? 'Lesson published successfully!'
-          : 'Draft saved successfully!'
+        savedLesson.published
+          ? 'Lesson changes saved successfully!'
+          : shouldPublish
+            ? 'Lesson published successfully!'
+            : 'Draft saved successfully!'
       )
     } catch (error) {
       console.error('Could not save lesson:', error)
@@ -441,23 +457,36 @@ export default function EditLesson() {
             Cancel
           </button>
 
-          <button
-            type="button"
-            className="edit-lesson-cancel"
-            onClick={() => handleSave(false)}
-            disabled={saving}
-          >
-            {saving ? 'Saving...' : 'Save Draft'}
-          </button>
-
+          {lesson.published ? (
           <button
             type="button"
             className="edit-lesson-save"
-            onClick={() => handleSave(true)}
+            onClick={() => handleSave(false)}
             disabled={saving}
           >
-            {saving ? 'Saving...' : 'Publish'}
+            {saving ? 'Saving...' : 'Save Changes'}
           </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="edit-lesson-cancel"
+              onClick={() => handleSave(false)}
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Save Draft'}
+            </button>
+
+            <button
+              type="button"
+              className="edit-lesson-save"
+              onClick={() => handleSave(true)}
+              disabled={saving}
+            >
+              {saving ? 'Publishing...' : 'Publish Lesson'}
+            </button>
+          </>
+        )}
         </div>
       </div>
 
