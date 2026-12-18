@@ -1,26 +1,37 @@
 
+import type { CSSProperties } from 'react'
+
 import type { LearningMapLesson } from '../../../services/learningMapService'
 
 type LearningLessonCardProps = {
   lesson: LearningMapLesson
+  nodeId: number
   position: number
   branchType: 'main' | 'optional'
   selected?: boolean
   archived?: boolean
+  offset?: { x: number; y: number }
   onClick?: (element: HTMLButtonElement) => void
 }
 
 export default function LearningLessonCard({
   lesson,
+  nodeId,
   position,
   branchType,
   selected = false,
   archived = false,
+  offset,
   onClick,
 }: LearningLessonCardProps) {
+  const style: CSSProperties = {
+    transform: `translate(${offset?.x ?? 0}px, ${offset?.y ?? 0}px)`,
+  }
+
   return (
     <button
       type="button"
+      data-node-id={nodeId}
       className={[
         'learning-lesson-card',
         `learning-lesson-card--${branchType}`,
@@ -29,6 +40,7 @@ export default function LearningLessonCard({
       ]
         .filter(Boolean)
         .join(' ')}
+      style={style}
       onClick={event => onClick?.(event.currentTarget)}
       disabled={archived}
     >

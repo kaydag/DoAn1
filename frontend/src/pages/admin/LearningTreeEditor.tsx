@@ -27,6 +27,43 @@ type TreeSnapshot = {
   unplacedLessons: LearningMapLesson[]
 }
 
+type MoveDirection = 'left' | 'right'
+
+// Rebuild sequence connections from the current lesson order.
+// Keep branch-entry connections separately.
+function rebuildSequenceConnections(
+  nodes: LearningNode[],
+  connections: LearningConnection[],
+): LearningConnection[] {
+  const branchEntryConnections = connections.filter(
+    connection => connection.connectionType === 'branch_entry',
+  )
+
+  let nextConnectionId =
+    Math.min(0, ...connections.map(connection => connection.id)) - 1
+
+  const sequenceConnections: LearningConnection[] = []
+
+  const branchIds = [...new Set(nodes.map(node => node.branchId))]
+
+  for (const branchId of branchIds) {
+    const branchNodes = nodes
+      .filter(node => node.branchId === branchId)
+      .sort((a, b) => a.position - b.position)
+
+    for (let index = 0; index < branchNodes.length - 1; index++) {
+      sequenceConnections.push({
+        id: nextConnectionId--,
+        fromNodeId: branchNodes[index].id,
+        toNodeId: branchNodes[index + 1].id,
+        connectionType: 'sequence',
+      })
+    }
+  }
+
+  return [...branchEntryConnections, ...sequenceConnections]
+}
+
 export default function LearningTreeEditor() {
   const { topicId } = useParams<{ topicId: string }>()
   const navigate = useNavigate()
@@ -162,7 +199,170 @@ export default function LearningTreeEditor() {
     setPendingSubBranchSourceId(sourceNodeId)
   }
 
-  // Clicking a lesson in the open picker places it immediately.
+  // Move a lesson one position left or right within its own branch.
+  function handleMoveLesson(
+    nodeId: number,
+    direction: MoveDirection,
+  ) {
+    if (topic?.archivedAt) return
+
+    const selectedNode = nodes.find(node => node.id === nodeId)
+
+    if (!selectedNode) return
+
+    const branchNodes = nodes
+      .filter(node => node.branchId === selectedNode.branchId)
+      .sort((a, b) => a.position - b.position)
+
+    const currentIndex = branchNodes.findIndex(
+      node => node.id === nodeId,
+    )
+
+    const targetIndex =
+      direction === 'left' ? currentIndex - 1 : currentIndex + 1
+
+    if (targetIndex < 0 || targetIndex >= branchNodes.length) return
+
+    const targetNode = branchNodes[targetIndex]
+
+    const nextNodes = nodes.map(node => {
+      if (node.id === selectedNode.id) {
+        return { ...node, position: targetNode.position }
+      }
+
+      if (node.id === targetNode.id) {
+        return { ...node, position: selectedNode.position }
+      }
+
+      return node
+    })
+
+    setNodes(nextNodes)
+    setConnections(current =>
+      rebuildSequenceConnections(nextNodes, current),
+    )
+  }
+
+  // Return a lesson to the library without writing to the database.
+  function handleRemoveLesson(nodeId: number) {
+    if (topic?.archivedAt) return
+
+    const node = nodes.find(item => item.id === nodeId)
+
+    if (!node) return
+
+    const branch = branches.find(
+      item => item.id === node.branchId,
+    )
+
+    if (!branch) return
+
+    // Safety rule: a main lesson with an attached optional branch
+    // cannot be removed.
+    if (branch.branchType === 'main') {
+      const hasAttachedOptionalBranch = connections.some(connection => {
+        if (connection.connectionType !== 'branch_entry') return false
+
+        if (connection.fromNodeId !== nodeId) return false
+
+        const entryNode = nodes.find(
+          item => item.id === connection.toNodeId,
+        )
+
+        return entryNode !== undefined
+      })
+
+      if (hasAttachedOptionalBranch) return
+    }
+
+    const remainingBranchNodes = nodes
+      .filter(
+        item =>
+          item.branchId === node.branchId &&
+          item.id !== nodeId,
+      )
+      .sort((a, b) => a.position - b.position)
+
+    const nextNodes = nodes
+      .filter(item => item.id !== nodeId)
+      .map(item => {
+        if (item.branchId !== node.branchId) return item
+
+        const newPosition = remainingBranchNodes.findIndex(
+          remaining => remaining.id === item.id,
+        ) + 1
+
+        return { ...item, position: newPosition }
+      })
+
+    let nextBranches = branches
+    let nextConnections = connections.filter(
+      connection =>
+        connection.fromNodeId !== nodeId &&
+        connection.toNodeId !== nodeId,
+    )
+
+    if (branch.branchType === 'optional') {
+      if (remainingBranchNodes.length === 0) {
+        // The optional branch is now empty.
+        // Remove the empty branch and its entry connection.
+        nextBranches = branches.filter(
+          item => item.id !== branch.id,
+        )
+
+        nextConnections = nextConnections.filter(connection => {
+          if (connection.connectionType !== 'branch_entry') {
+            return true
+          }
+
+          return !remainingBranchNodes.some(
+            remaining => remaining.id === connection.toNodeId,
+          ) && !nodes.some(
+            oldNode =>
+              oldNode.id === connection.toNodeId &&
+              oldNode.branchId === branch.id,
+          )
+        })
+      } else {
+        // If the first lesson was removed, point the branch-entry
+        // connection to the new first lesson.
+        const oldEntry = connections.find(
+          connection =>
+            connection.connectionType === 'branch_entry' &&
+            connection.toNodeId === nodeId,
+        )
+
+        if (oldEntry) {
+          nextConnections = nextConnections.filter(
+            connection => connection.id !== oldEntry.id,
+          )
+
+          nextConnections.push({
+            ...oldEntry,
+            toNodeId: remainingBranchNodes[0].id,
+          })
+        }
+      }
+    }
+
+    nextConnections = rebuildSequenceConnections(
+      nextNodes,
+      nextConnections,
+    )
+
+    setNodes(nextNodes)
+    setBranches(nextBranches)
+    setConnections(nextConnections)
+
+    setUnplacedLessons(current => [
+      ...current,
+      node.lesson,
+    ].sort((a, b) => a.title.localeCompare(b.title)))
+
+    setSelectedNodeId(null)
+  }
+
+  // Clicking a lesson in the open picker places it locally.
   function handlePlaceLesson(lessonId: number) {
     const lesson = unplacedLessons.find(item => item.id === lessonId)
 
@@ -288,27 +488,25 @@ export default function LearningTreeEditor() {
 
   // Discard all local changes and restore the original loaded tree.
   function handleReset() {
-  const snapshot = initialTreeRef.current
+    const snapshot = initialTreeRef.current
 
-  if (!snapshot || topic?.archivedAt) return
+    if (!snapshot || topic?.archivedAt) return
 
-  const confirmed = window.confirm(
-    'Discard all unsaved changes and restore the original learning tree?',
-  )
+    const confirmed = window.confirm(
+      'Discard all unsaved changes and restore the original learning tree?',
+    )
 
-  if (!confirmed) return
+    if (!confirmed) return
 
-  setBranches(structuredClone(snapshot.branches))
-  setNodes(structuredClone(snapshot.nodes))
-  setConnections(structuredClone(snapshot.connections))
-  setUnplacedLessons(structuredClone(snapshot.unplacedLessons))
+    setBranches(structuredClone(snapshot.branches))
+    setNodes(structuredClone(snapshot.nodes))
+    setConnections(structuredClone(snapshot.connections))
+    setUnplacedLessons(structuredClone(snapshot.unplacedLessons))
 
-  setSelectedNodeId(null)
-  closePicker()
-
-  // Reset the canvas component too.
-  setCanvasKey(current => current + 1)
-}
+    setSelectedNodeId(null)
+    closePicker()
+    setCanvasKey(current => current + 1)
+  }
 
   if (loading) {
     return (
@@ -412,6 +610,8 @@ export default function LearningTreeEditor() {
               onSelectLesson={handleSelectLesson}
               onAddLesson={handleAddLesson}
               onAddSubBranch={handleAddSubBranch}
+              onMoveLesson={handleMoveLesson}
+              onRemoveLesson={handleRemoveLesson}
             />
           )}
         </section>
@@ -449,49 +649,45 @@ export default function LearningTreeEditor() {
               All published lessons in this topic have an active placement.
             </p>
           ) : (
-            
-            
             <div className="learning-tree-library__list">
-            {unplacedLessons.map(lesson => (
+              {unplacedLessons.map(lesson => (
                 <div
-                key={lesson.id}
-                className="learning-tree-library__lesson-card"
+                  key={lesson.id}
+                  className="learning-tree-library__lesson-card"
                 >
-                <div className="learning-tree-library__lesson-top">
+                  <div className="learning-tree-library__lesson-top">
                     <div className="learning-tree-library__lesson-info">
-                    <span className="learning-tree-library__lesson-title">
+                      <span className="learning-tree-library__lesson-title">
                         {lesson.title}
-                    </span>
+                      </span>
 
-                    <span className="learning-tree-library__lesson-meta">
+                      <span className="learning-tree-library__lesson-meta">
                         {lesson.estimatedMinutes > 0
-                        ? `${lesson.estimatedMinutes} min`
-                        : 'Lesson'}
-                    </span>
+                          ? `${lesson.estimatedMinutes} min`
+                          : 'Lesson'}
+                      </span>
                     </div>
 
                     {isPickerOpen && (
-                    <span className="learning-tree-library__lesson-icon">
+                      <span className="learning-tree-library__lesson-icon">
                         +
-                    </span>
+                      </span>
                     )}
-                </div>
+                  </div>
 
-                {isPickerOpen && (
+                  {isPickerOpen && (
                     <button
-                    type="button"
-                    className="learning-tree-library__place"
-                    onClick={() => handlePlaceLesson(lesson.id)}
+                      type="button"
+                      className="learning-tree-library__place"
+                      onClick={() => handlePlaceLesson(lesson.id)}
                     >
-                    <span>+ Add to learning tree</span>
-                    <span aria-hidden="true">→</span>
+                      <span>+ Add to learning tree</span>
+                      <span aria-hidden="true">→</span>
                     </button>
-                )}
+                  )}
                 </div>
-            ))}
+              ))}
             </div>
-
-
           )}
         </aside>
       </div>
