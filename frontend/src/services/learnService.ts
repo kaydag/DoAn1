@@ -1,22 +1,21 @@
 
+import { supabase } from '../lib/supabase'
+
+// ============================================
+// Types
+// ============================================
+
 export type LearnUser = {
-  name: string
-  level: number
-  points: number
   completedLessons: number
   totalLessons: number
 }
 
 export type LearnTopic = {
-  id: string
+  id: number
   title: string
+  description: string
   completedLessons: number
   totalLessons: number
-  description: string
-  nextLesson: string
-  tone: 'sage' | 'yellow' | 'blue' | 'peach'
-  featured: boolean
-  image: string
 }
 
 export type LearnPageData = {
@@ -24,90 +23,187 @@ export type LearnPageData = {
   topics: LearnTopic[]
 }
 
-// Mock data.
-// Later, replace this implementation with Supabase/API requests.
-// The page does not need to change when that happens.
-const mockLearnPageData: LearnPageData = {
-  user: {
-    name: 'Jamie Lee',
-    level: 4,
-    points: 1240,
-    completedLessons: 12,
-    totalLessons: 24,
-  },
+// ============================================
+// Student Learning Overview
+// ============================================
 
-  topics: [
-    {
-      id: 'recycling',
-      title: 'Recycling',
-      completedLessons: 2,
-      totalLessons: 4,
-      description: 'Less waste. More second chances.',
-      nextLesson: 'Sort it right',
-      tone: 'sage',
-      featured: true,
-      image: '/green-habit-hero.png',
-    },
-    {
-      id: 'energy',
-      title: 'Energy',
-      completedLessons: 3,
-      totalLessons: 4,
-      description: 'A smarter, lighter-powered home.',
-      nextLesson: 'Make clean energy count',
-      tone: 'yellow',
-      featured: false,
-      image: '/green-habit-hero.png',
-    },
-    {
-      id: 'water',
-      title: 'Water',
-      completedLessons: 2,
-      totalLessons: 4,
-      description: 'Make every drop go further.',
-      nextLesson: 'Water-wise everyday routines',
-      tone: 'blue',
-      featured: false,
-      image: '/green-habit-hero.png',
-    },
-    {
-      id: 'transportation',
-      title: 'Transportation',
-      completedLessons: 1,
-      totalLessons: 4,
-      description: 'Find a greener way to get there.',
-      nextLesson: 'Choose public transport',
-      tone: 'blue',
-      featured: false,
-      image: '/green-habit-hero.png',
-    },
-    {
-      id: 'food',
-      title: 'Food',
-      completedLessons: 3,
-      totalLessons: 4,
-      description: 'Eat well. Waste a little less.',
-      nextLesson: 'Love your leftovers',
-      tone: 'peach',
-      featured: false,
-      image: '/green-habit-hero.png',
-    },
-    {
-      id: 'shopping',
-      title: 'Shopping',
-      completedLessons: 1,
-      totalLessons: 4,
-      description: 'Buy less. Choose thoughtfully.',
-      nextLesson: 'Second-hand first',
-      tone: 'peach',
-      featured: false,
-      image: '/green-habit-hero.png',
-    },
-  ],
-}
-
-// Mock API function.
-// Components should call this function instead of importing mock data.
 export async function getLearnPageData(): Promise<LearnPageData> {
-  return mockLearnPageData
+  // 1. Identify the authenticated student.
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser()
+
+  if (userError) throw userError
+  if (!user) throw new Error('You must be logged in to view your learning page.')
+
+  // 2. Get active topics.
+  const { data: topicRows, error: topicError } = await supabase
+    .from('topics')
+    .select('id, title, description')
+    .is('archived_at', null)
+    .order('display_order')
+    .order('id')
+
+  if (topicError) throw topicError
+
+  if (!topicRows || topicRows.length === 0) {
+    return {
+      user: {
+        completedLessons: 0,
+        totalLessons: 0,
+      },
+      topics: [],
+    }
+  }
+
+  const topicIds = topicRows.map(topic => Number(topic.id))
+
+  // 3. Get active branches belonging to these topics.
+  const { data: branchRows, error: branchError } = await supabase
+    .from('learning_branches')
+    .select('id, topic_id')
+    .in('topic_id', topicIds)
+    .is('archived_at', null)
+
+  if (branchError) throw branchError
+
+  const branchToTopic = new Map<number, number>(
+    (branchRows ?? []).map(branch => [
+      Number(branch.id),
+      Number(branch.topic_id),
+    ])
+  )
+
+  const branchIds = [...branchToTopic.keys()]
+
+  if (branchIds.length === 0) {
+    return {
+      user: {
+        completedLessons: 0,
+        totalLessons: 0,
+      },
+      topics: topicRows.map(topic => ({
+        id: Number(topic.id),
+        title: topic.title,
+        description: topic.description ?? '',
+        completedLessons: 0,
+        totalLessons: 0,
+      })),
+    }
+  }
+
+  // 4. Get active lesson placements.
+  const { data: nodeRows, error: nodeError } = await supabase
+    .from('learning_nodes')
+    .select('branch_id, lesson_id')
+    .in('branch_id', branchIds)
+    .is('removed_at', null)
+
+  if (nodeError) throw nodeError
+
+  const lessonIds = [
+    ...new Set((nodeRows ?? []).map(node => Number(node.lesson_id))),
+  ]
+
+  if (lessonIds.length === 0) {
+    return {
+      user: {
+        completedLessons: 0,
+        totalLessons: 0,
+      },
+      topics: topicRows.map(topic => ({
+        id: Number(topic.id),
+        title: topic.title,
+        description: topic.description ?? '',
+        completedLessons: 0,
+        totalLessons: 0,
+      })),
+    }
+  }
+
+  // 5. Keep only published lessons.
+  const { data: lessonRows, error: lessonError } = await supabase
+    .from('lessons')
+    .select('id')
+    .in('id', lessonIds)
+    .eq('is_published', true)
+
+  if (lessonError) throw lessonError
+
+  const publishedLessonIds = new Set(
+    (lessonRows ?? []).map(lesson => Number(lesson.id))
+  )
+
+  // 6. Count published lessons for each topic.
+  const topicLessonIds = new Map<number, Set<number>>()
+
+  for (const node of nodeRows ?? []) {
+    const topicId = branchToTopic.get(Number(node.branch_id))
+    const lessonId = Number(node.lesson_id)
+
+    if (topicId === undefined || !publishedLessonIds.has(lessonId)) {
+      continue
+    }
+
+    if (!topicLessonIds.has(topicId)) {
+      topicLessonIds.set(topicId, new Set())
+    }
+
+    topicLessonIds.get(topicId)!.add(lessonId)
+  }
+
+  const allPublishedLessonIds = [
+    ...new Set(
+      [...topicLessonIds.values()].flatMap(ids => [...ids])
+    ),
+  ]
+
+  // 7. Get progress belonging only to the authenticated student.
+  const { data: progressRows, error: progressError } = await supabase
+    .from('lesson_progress')
+    .select('lesson_id, status')
+    .eq('user_id', user.id)
+    .in('lesson_id', allPublishedLessonIds)
+
+  if (progressError) throw progressError
+
+  const completedLessonIds = new Set(
+    (progressRows ?? [])
+      .filter(progress => progress.status === 'completed')
+      .map(progress => Number(progress.lesson_id))
+  )
+
+  // 8. Build topic overview.
+  const topics: LearnTopic[] = topicRows.map(topic => {
+    const topicId = Number(topic.id)
+    const topicLessons = topicLessonIds.get(topicId) ?? new Set<number>()
+
+    const completedLessons = [...topicLessons].filter(
+      lessonId => completedLessonIds.has(lessonId)
+    ).length
+
+    return {
+      id: topicId,
+      title: topic.title,
+      description: topic.description ?? '',
+      completedLessons,
+      totalLessons: topicLessons.size,
+    }
+  })
+
+  // 9. Calculate overall student progress.
+  const totalLessons = allPublishedLessonIds.length
+
+  const completedLessons = allPublishedLessonIds.filter(
+    lessonId => completedLessonIds.has(lessonId)
+  ).length
+
+  return {
+    user: {
+      completedLessons,
+      totalLessons,
+    },
+    topics,
+  }
 }

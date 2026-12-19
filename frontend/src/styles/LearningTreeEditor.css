@@ -1006,3 +1006,482 @@
 .learning-tree-library__cancel:hover {
   background: #E9F0E4;
 }
+
+
+/* Keep connection arrows behind cards but above the canvas background. */
+.learning-tree-canvas__connections {
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.learning-tree-canvas__branches {
+  z-index: 2;
+}
+
+/* Dragging lesson cards */
+.learning-lesson-card {
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  cursor: grab;
+}
+
+.learning-lesson-card:active {
+  cursor: grabbing;
+}
+
+.learning-lesson-card.is-archived {
+  cursor: not-allowed;
+}
+
+.learning-tree-canvas__viewport.is-dragging-card {
+  cursor: grabbing;
+}
+
+.learning-tree-canvas__viewport.is-dragging-card
+.learning-lesson-card {
+  cursor: grabbing;
+}
+
+/* Keep dragged cards above nearby cards. */
+.learning-branch__item {
+  position: relative;
+}
+
+.learning-branch__item:has(.learning-lesson-card:active) {
+  z-index: 5;
+}
+
+
+/* ============================================
+   Lesson Card Dragging
+============================================ */
+
+.learning-tree-canvas__connections {
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.learning-tree-canvas__branches {
+  z-index: 2;
+}
+
+.learning-tree-canvas__branch {
+  position: absolute;
+  width: max-content;
+}
+
+/* Cards remain in the normal sequence layout.
+   Their visual positions are changed with transforms. */
+
+.learning-branch {
+  box-sizing: content-box;
+  transition: none;
+}
+
+.learning-branch__item {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.learning-lesson-card {
+  position: relative;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  cursor: grab;
+}
+
+.learning-lesson-card:active {
+  cursor: grabbing;
+}
+
+.learning-lesson-card.is-archived {
+  cursor: not-allowed;
+}
+
+.learning-tree-canvas__viewport.is-dragging-card {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.learning-tree-canvas__viewport.is-dragging-card
+.learning-lesson-card {
+  cursor: grabbing;
+}
+
+/* Keep the card being dragged above neighboring cards. */
+
+.learning-branch__item:has(.learning-lesson-card:active) {
+  z-index: 5;
+}
+
+/* ============================================
+   Dynamic Learning Tree Connections and Dragging
+============================================ */
+
+/* SVG connection layer stays behind lesson cards. */
+.learning-tree-canvas__connections {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.learning-tree-canvas__branches {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+
+.learning-tree-canvas__branch {
+  position: absolute;
+  width: max-content;
+}
+
+/* Branch layout */
+.learning-branch {
+  position: relative;
+  box-sizing: content-box;
+  transition: none;
+}
+
+.learning-branch__sequence {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 135px;
+}
+
+/* Cards keep their normal sequence positions.
+   Their visual positions are updated with transforms. */
+.learning-branch__item {
+  position: relative;
+  flex-shrink: 0;
+  margin-right: 34px;
+}
+
+.learning-branch__item:last-of-type {
+  margin-right: 0;
+}
+
+/* The old CSS connectors are no longer needed.
+   Connections are rendered by the SVG instead. */
+.learning-branch__connector {
+  display: none;
+}
+
+/* Add-lesson button is positioned after the rightmost card. */
+.learning-branch__add {
+  z-index: 3;
+  flex-shrink: 0;
+  margin-left: 0;
+}
+
+/* Lesson card dragging */
+.learning-lesson-card {
+  position: relative;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  cursor: grab;
+}
+
+.learning-lesson-card:active {
+  cursor: grabbing;
+}
+
+.learning-lesson-card.is-archived {
+  cursor: not-allowed;
+}
+
+/* Dragging state */
+.learning-tree-canvas__viewport.is-dragging-card {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.learning-tree-canvas__viewport.is-dragging-card
+.learning-lesson-card {
+  cursor: grabbing;
+}
+
+/* Keep the actively dragged card above nearby cards. */
+.learning-branch__item:has(.learning-lesson-card:active) {
+  z-index: 5;
+}
+
+/* Let the SVG connections appear above branch backgrounds. */
+.learning-tree-canvas__connections {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Do not create a stacking context above the SVG. */
+.learning-tree-canvas__branches {
+  position: absolute;
+  z-index: auto;
+  inset: 0;
+}
+
+/* Keep cards and buttons above the connection lines. */
+.learning-lesson-card {
+  position: relative;
+  z-index: 4;
+}
+
+.learning-branch__add {
+  position: absolute;
+  z-index: 4;
+}
+
+.learning-branch {
+  position: relative;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.learning-branch__sequence {
+  position: relative;
+  min-height: 135px;
+  overflow: visible;
+}
+
+.learning-branch__item {
+  position: relative;
+  flex-shrink: 0;
+}
+
+
+.learning-lesson-action-menu {
+  position: fixed;
+  z-index: 10000;
+  width: 210px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 7px;
+  border: 1px solid #DDE4D9;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: 0 5px 18px rgba(38, 62, 48, 0.16);
+}
+
+.learning-lesson-action-menu__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px 6px;
+  color: #263E30;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.learning-lesson-action-menu__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #788579;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.learning-lesson-action-menu__close:hover {
+  background: #F1F5EF;
+}
+
+.learning-lesson-action-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #263E30;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.learning-lesson-action-menu__item:hover:not(:disabled) {
+  background: #F1F5EF;
+}
+
+.learning-lesson-action-menu__item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.learning-lesson-action-menu__item strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.learning-lesson-action-menu__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  font-size: 14px;
+}
+
+.learning-lesson-action-menu__divider {
+  height: 1px;
+  margin: 5px 2px;
+  background: #E8EDE5;
+}
+
+.learning-lesson-action-menu__item--danger {
+  color: #B54747;
+}
+
+.learning-lesson-action-menu__item--danger:hover:not(:disabled) {
+  background: #FFF1F0;
+}
+
+.learning-lesson-action-menu__note {
+  margin: 5px;
+  color: #788579;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+
+/* ============================================
+   Student Learning Tree - Lesson Statuses
+============================================ */
+
+/* Completed lessons */
+.learning-lesson-card.is-completed {
+  border-color: #8FA995;
+  background: #F0F6ED;
+}
+
+.learning-lesson-card.is-completed .learning-lesson-card__number {
+  background: #3B7D4F;
+  color: #FFFFFF;
+}
+
+.learning-lesson-card.is-completed .learning-lesson-card__status {
+  color: #3B7D4F;
+  font-weight: 650;
+}
+
+/* Lessons currently being studied */
+.learning-lesson-card.is-in-progress {
+  border-color: #D6A64C;
+  background: #FFFBF1;
+  box-shadow: 0 2px 8px rgba(214, 166, 76, 0.12);
+}
+
+.learning-lesson-card.is-in-progress .learning-lesson-card__number {
+  background: #D6A64C;
+  color: #FFFFFF;
+}
+
+.learning-lesson-card.is-in-progress .learning-lesson-card__status {
+  color: #9A7024;
+  font-weight: 650;
+}
+
+/* Available lessons */
+.learning-lesson-card.is-available {
+  border-color: #B8CDB9;
+  background: #FFFFFF;
+}
+
+.learning-lesson-card.is-available .learning-lesson-card__status {
+  color: #3B7D4F;
+  font-weight: 600;
+}
+
+.learning-lesson-card.is-available:hover {
+  border-color: #3B7D4F;
+  background: #F7FAF5;
+  box-shadow: 0 4px 12px rgba(38, 62, 48, 0.09);
+}
+
+/* Locked lessons */
+.learning-lesson-card.is-locked {
+  border-color: #E3E6E0;
+  background: #F1F2EF;
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.learning-lesson-card.is-locked .learning-lesson-card__number {
+  background: #DDE1D9;
+  color: #788579;
+}
+
+.learning-lesson-card.is-locked .learning-lesson-card__title {
+  color: #788579;
+}
+
+.learning-lesson-card.is-locked .learning-lesson-card__status {
+  color: #788579;
+  font-weight: 500;
+}
+
+.learning-lesson-card.is-locked:hover {
+  border-color: #E3E6E0;
+  background: #F1F2EF;
+  box-shadow: none;
+}
+
+/* Student status text */
+.learning-lesson-card__status {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Keyboard accessibility */
+.learning-lesson-card:not(:disabled):focus-visible {
+  outline: 3px solid rgba(59, 125, 79, 0.3);
+  outline-offset: 3px;
+}
+
+/* Student canvas presentation */
+.student-learning-map .learning-tree-canvas {
+  height: 680px;
+}
+
+.student-learning-map .learning-branch__add {
+  display: none;
+}
+
+.student-learning-map .learning-branch {
+  cursor: default;
+}
+
+@media (max-width: 650px) {
+  .student-learning-map .learning-tree-canvas {
+    height: 560px;
+  }
+}

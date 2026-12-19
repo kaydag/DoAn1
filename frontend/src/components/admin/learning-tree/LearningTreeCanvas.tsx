@@ -1,5 +1,5 @@
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type {
   LearningBranch,
@@ -7,8 +7,26 @@ import type {
   LearningNode,
 } from '../../../services/learningMapService'
 
+import type { StudentLessonStatus } from '../../../services/studentLearningMapService'
+
 import LearningBranchComponent from './LearningBranch'
 import LessonActionMenu from './LessonActionMenu'
+
+type CardOffset = {
+  x: number
+  y: number
+}
+
+type CardOffsets = Record<number, CardOffset>
+
+type BranchDragBounds = {
+  minX: number
+  minY: number
+  maxRight: number
+  maxBottom: number
+  rangeX: number
+  rangeY: number
+}
 
 type LearningTreeCanvasProps = {
   branches: LearningBranch[]
@@ -16,9 +34,12 @@ type LearningTreeCanvasProps = {
   connections: LearningConnection[]
   selectedNodeId: number | null
   readOnly?: boolean
+  lessonStatuses?: Record<number, StudentLessonStatus>
   onSelectLesson: (nodeId: number) => void
   onAddLesson?: (branchId: number) => void
   onAddSubBranch?: (sourceNodeId: number) => void
+  onMoveLesson?: (nodeId: number, direction: 'left' | 'right') => void
+  onRemoveLesson?: (nodeId: number) => void
 }
 
 type BranchLayout = {
@@ -31,15 +52,83 @@ type BranchLayout = {
 type LessonMenuState = {
   nodeId: number
   branchType: 'main' | 'optional'
+  anchor: HTMLButtonElement
   top: number
   left: number
 }
 
-const CARD_STEP = 310
+type ConnectionLine = {
+  id: number
+  connectionType: 'sequence' | 'branch_entry'
+  from: { x: number; y: number }
+  to: { x: number; y: number }
+}
+
+const CARD_WIDTH = 220
+const CARD_HEIGHT = 88
+const BRANCH_PADDING = 14
+const BRANCH_HEADER_HEIGHT = 50
+const CARD_STEP = 254
+const ADD_BUTTON_WIDTH = 92
+const ADD_BUTTON_GAP = 14
+
 const START_X = 100
 const MAIN_Y = 420
-const BRANCH_GAP_Y = 230
-const CARD_CENTER_Y = 85
+const BRANCH_GAP_Y = 330
+
+const CARD_CENTER_X = BRANCH_PADDING + CARD_WIDTH / 2
+const CARD_CENTER_Y =
+  BRANCH_PADDING + BRANCH_HEADER_HEIGHT + CARD_HEIGHT / 2
+
+const MENU_WIDTH = 210
+const MENU_HEIGHT = 220
+const MENU_GAP = 8
+const VIEWPORT_MARGIN = 8
+
+const ZERO_OFFSET: CardOffset = { x: 0, y: 0 }
+const EMPTY_CARD_OFFSETS: CardOffsets = {}
+
+function getBranchDragBounds(
+  branchNodes: LearningNode[],
+  cardOffsets: CardOffsets,
+): BranchDragBounds {
+  if (branchNodes.length === 0) {
+    return {
+      minX: 0,
+      minY: 0,
+      maxRight: 0,
+      maxBottom: 0,
+      rangeX: 0,
+      rangeY: 0,
+    }
+  }
+
+  const cardBounds = branchNodes.map(node => {
+    const dragOffset = cardOffsets[node.id] ?? ZERO_OFFSET
+    const baseX = (node.position - 1) * CARD_STEP
+
+    return {
+      left: baseX + dragOffset.x,
+      right: baseX + dragOffset.x + CARD_WIDTH,
+      top: dragOffset.y,
+      bottom: dragOffset.y + CARD_HEIGHT,
+    }
+  })
+
+  const minX = Math.min(...cardBounds.map(item => item.left))
+  const minY = Math.min(...cardBounds.map(item => item.top))
+  const maxRight = Math.max(...cardBounds.map(item => item.right))
+  const maxBottom = Math.max(...cardBounds.map(item => item.bottom))
+
+  return {
+    minX,
+    minY,
+    maxRight,
+    maxBottom,
+    rangeX: maxRight - minX,
+    rangeY: maxBottom - minY,
+  }
+}
 
 export default function LearningTreeCanvas({
   branches,
@@ -47,9 +136,12 @@ export default function LearningTreeCanvas({
   connections,
   selectedNodeId,
   readOnly = false,
+  lessonStatuses,
   onSelectLesson,
   onAddLesson,
   onAddSubBranch,
+  onMoveLesson,
+  onRemoveLesson,
 }: LearningTreeCanvasProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
 
@@ -66,11 +158,67 @@ export default function LearningTreeCanvas({
     offsetY: 0,
   })
 
+  // Keep the menu attached to its selected card.
+  useEffect(() => {
+    if (!lessonMenu) return
+
+    const updateMenuPosition = () => {
+      if (!lessonMenu.anchor.isConnected) {
+        setLessonMenu(null)
+        return
+      }
+
+      const rect = lessonMenu.anchor.getBoundingClientRect()
+
+      let left = rect.right + MENU_GAP
+
+      if (left + MENU_WIDTH > window.innerWidth - VIEWPORT_MARGIN) {
+        left = rect.left - MENU_WIDTH - MENU_GAP
+      }
+
+      left = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(
+          left,
+          window.innerWidth - MENU_WIDTH - VIEWPORT_MARGIN,
+        ),
+      )
+
+      const top = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(
+          rect.top,
+          window.innerHeight - MENU_HEIGHT - VIEWPORT_MARGIN,
+        ),
+      )
+
+      setLessonMenu(current => {
+        if (!current) return null
+
+        if (current.top === top && current.left === left) {
+          return current
+        }
+
+        return { ...current, top, left }
+      })
+    }
+
+    updateMenuPosition()
+
+    window.addEventListener('resize', updateMenuPosition)
+    window.addEventListener('scroll', updateMenuPosition, true)
+
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition)
+      window.removeEventListener('scroll', updateMenuPosition, true)
+    }
+  }, [lessonMenu?.nodeId, lessonMenu?.anchor, offset, scale])
+
   const layout = useMemo(() => {
     const nodeMap = new Map(nodes.map(node => [node.id, node]))
 
     const mainBranch = branches.find(
-      branch => branch.branchType === 'main'
+      branch => branch.branchType === 'main',
     )
 
     const layouts: BranchLayout[] = []
@@ -85,7 +233,9 @@ export default function LearningTreeCanvas({
     }
 
     const optionalBranches = branches.filter(
-      branch => branch.branchType === 'optional'
+      branch =>
+        branch.branchType === 'optional' &&
+        nodes.some(node => node.branchId === branch.id),
     )
 
     const assigned = new Set<number>()
@@ -95,30 +245,18 @@ export default function LearningTreeCanvas({
       for (const branch of optionalBranches) {
         if (assigned.has(branch.id)) continue
 
-        const firstNode = nodes
+        const branchNodes = nodes
           .filter(node => node.branchId === branch.id)
-          .sort((a, b) => a.position - b.position)[0]
+          .sort((a, b) => a.position - b.position)
 
-        if (!firstNode) {
-          const emptyIndex = layouts.filter(
-            item => item.branch.branchType === 'optional'
-          ).length
+        const firstNode = branchNodes[0]
 
-          layouts.push({
-            branch,
-            left: START_X,
-            top: MAIN_Y + BRANCH_GAP_Y * (emptyIndex + 1),
-            sourceNode: null,
-          })
-
-          assigned.add(branch.id)
-          continue
-        }
+        if (!firstNode) continue
 
         const entryConnection = connections.find(
           connection =>
             connection.toNodeId === firstNode.id &&
-            connection.connectionType === 'branch_entry'
+            connection.connectionType === 'branch_entry',
         )
 
         if (!entryConnection) continue
@@ -128,13 +266,14 @@ export default function LearningTreeCanvas({
         if (!sourceNode) continue
 
         const sourceLayout = layouts.find(
-          item => item.branch.id === sourceNode.branchId
+          item => item.branch.id === sourceNode.branchId,
         )
 
         if (!sourceLayout) continue
 
         const sourceX =
           sourceLayout.left +
+          CARD_CENTER_X +
           (sourceNode.position - 1) * CARD_STEP
 
         const laneKey = `${sourceNode.branchId}-${sourceNode.position}`
@@ -147,7 +286,7 @@ export default function LearningTreeCanvas({
 
         layouts.push({
           branch,
-          left: sourceX,
+          left: sourceX - CARD_CENTER_X,
           top:
             sourceLayout.top +
             direction * BRANCH_GAP_Y * distance,
@@ -158,11 +297,12 @@ export default function LearningTreeCanvas({
       }
     }
 
+    // Fallback for non-empty branches without a resolved entry connection.
     for (const branch of optionalBranches) {
       if (assigned.has(branch.id)) continue
 
       const index = layouts.filter(
-        item => item.branch.branchType === 'optional'
+        item => item.branch.branchType === 'optional',
       ).length
 
       layouts.push({
@@ -175,25 +315,48 @@ export default function LearningTreeCanvas({
       assigned.add(branch.id)
     }
 
+    const branchBounds = layouts.map(item => {
+      const branchNodes = nodes.filter(
+        node => node.branchId === item.branch.id,
+      )
+
+      return getBranchDragBounds(branchNodes, EMPTY_CARD_OFFSETS)
+    })
+
     const maxRight = Math.max(
       1200,
-      ...layouts.map(item => {
-        const count = nodes.filter(
-          node => node.branchId === item.branch.id
-        ).length
+      ...layouts.map((item, index) => {
+        const bounds = branchBounds[index]
 
-        return item.left + Math.max(count, 1) * CARD_STEP + 150
-      })
+        return (
+          item.left +
+          bounds.maxRight +
+          BRANCH_PADDING +
+          ADD_BUTTON_GAP +
+          ADD_BUTTON_WIDTH +
+          100
+        )
+      }),
     )
 
     const minTop = Math.min(
       80,
-      ...layouts.map(item => item.top - 40)
+      ...layouts.map((item, index) => {
+        return item.top + branchBounds[index].minY - 40
+      }),
     )
 
     const maxBottom = Math.max(
       MAIN_Y + 350,
-      ...layouts.map(item => item.top + 250)
+      ...layouts.map((item, index) => {
+        return (
+          item.top +
+          branchBounds[index].maxBottom +
+          BRANCH_PADDING +
+          BRANCH_HEADER_HEIGHT +
+          100
+        )
+      }),
     )
 
     return {
@@ -204,64 +367,90 @@ export default function LearningTreeCanvas({
     }
   }, [branches, nodes, connections])
 
-  const getNodeCenter = (node: LearningNode) => {
-    const branchLayout = layout.branches.find(
-      item => item.branch.id === node.branchId
-    )
+  // Draw sequence connections and optional branch entries.
+  const connectionLines = useMemo<ConnectionLine[]>(() => {
+    const result: ConnectionLine[] = []
 
-    if (!branchLayout) return null
-
-    return {
-      x:
-        branchLayout.left +
-        (node.position - 1) * CARD_STEP +
-        120,
-      y: branchLayout.top + CARD_CENTER_Y,
-    }
-  }
-
-  const getBranchEntryLines = () => {
-    return connections
-      .filter(
-        connection =>
-          connection.connectionType === 'branch_entry'
+    for (const connection of connections) {
+      const fromNode = nodes.find(
+        node => node.id === connection.fromNodeId,
       )
-      .map(connection => {
-        const fromNode = nodes.find(
-          node => node.id === connection.fromNodeId
-        )
 
-        const toNode = nodes.find(
-          node => node.id === connection.toNodeId
-        )
+      const toNode = nodes.find(
+        node => node.id === connection.toNodeId,
+      )
 
-        if (!fromNode || !toNode) return null
+      if (!fromNode || !toNode) continue
 
-        const from = getNodeCenter(fromNode)
-        const to = getNodeCenter(toNode)
+      const fromLayout = layout.branches.find(
+        item => item.branch.id === fromNode.branchId,
+      )
 
-        if (!from || !to) return null
+      const toLayout = layout.branches.find(
+        item => item.branch.id === toNode.branchId,
+      )
 
-        return {
+      if (!fromLayout || !toLayout) continue
+
+      const fromCenter = {
+        x:
+          fromLayout.left +
+          CARD_CENTER_X +
+          (fromNode.position - 1) * CARD_STEP,
+        y: fromLayout.top + CARD_CENTER_Y,
+      }
+
+      const toCenter = {
+        x:
+          toLayout.left +
+          CARD_CENTER_X +
+          (toNode.position - 1) * CARD_STEP,
+        y: toLayout.top + CARD_CENTER_Y,
+      }
+
+      if (connection.connectionType === 'sequence') {
+        const movingRight = toCenter.x >= fromCenter.x
+
+        result.push({
           id: connection.id,
-          from,
-          to,
-        }
-      })
-      .filter(
-        (line): line is {
-          id: number
-          from: { x: number; y: number }
-          to: { x: number; y: number }
-        } => line !== null
-      )
-  }
+          connectionType: 'sequence',
+          from: {
+            x:
+              fromCenter.x +
+              (movingRight ? CARD_WIDTH / 2 : -CARD_WIDTH / 2),
+            y: fromCenter.y,
+          },
+          to: {
+            x:
+              toCenter.x +
+              (movingRight ? -CARD_WIDTH / 2 : CARD_WIDTH / 2),
+            y: toCenter.y,
+          },
+        })
+      } else {
+        const direction = toCenter.y > fromCenter.y ? 1 : -1
 
-  const branchEntryLines = getBranchEntryLines()
+        result.push({
+          id: connection.id,
+          connectionType: 'branch_entry',
+          from: {
+            x: fromCenter.x,
+            y: fromCenter.y + direction * (CARD_HEIGHT / 2),
+          },
+          to: {
+            x: toCenter.x,
+            y: toCenter.y - direction * (CARD_HEIGHT / 2),
+          },
+        })
+      }
+    }
+
+    return result
+  }, [connections, nodes, layout])
 
   function handleSelectLesson(
     nodeId: number,
-    element: HTMLButtonElement
+    element: HTMLButtonElement,
   ) {
     onSelectLesson(nodeId)
 
@@ -275,7 +464,7 @@ export default function LearningTreeCanvas({
     if (!node) return
 
     const branch = branches.find(
-      item => item.id === node.branchId
+      item => item.id === node.branchId,
     )
 
     if (!branch || branch.archivedAt) {
@@ -283,34 +472,89 @@ export default function LearningTreeCanvas({
       return
     }
 
-    const rect = element.getBoundingClientRect()
-    const menuWidth = 230
-    const menuHeight = 130
-
-    const left = Math.max(
-      8,
-      Math.min(rect.left, window.innerWidth - menuWidth - 8)
-    )
-
-    const top =
-      rect.bottom + menuHeight + 8 > window.innerHeight
-        ? Math.max(8, rect.top - menuHeight - 8)
-        : rect.bottom + 8
-
     setLessonMenu({
       nodeId,
       branchType: branch.branchType,
-      top,
-      left,
+      anchor: element,
+      top: 0,
+      left: 0,
     })
   }
 
-  const handleAddSubBranch = () => {
+  function handleAddSubBranch() {
     if (!lessonMenu) return
 
     onAddSubBranch?.(lessonMenu.nodeId)
     setLessonMenu(null)
   }
+
+  function handleMoveLesson(direction: 'left' | 'right') {
+    if (!lessonMenu) return
+
+    onMoveLesson?.(lessonMenu.nodeId, direction)
+    setLessonMenu(null)
+  }
+
+  function handleRemoveLesson() {
+    if (!lessonMenu) return
+
+    onRemoveLesson?.(lessonMenu.nodeId)
+    setLessonMenu(null)
+  }
+
+  const menuNode = lessonMenu
+    ? nodes.find(node => node.id === lessonMenu.nodeId)
+    : undefined
+
+  const menuBranchNodes = menuNode
+    ? nodes
+        .filter(node => node.branchId === menuNode.branchId)
+        .sort((a, b) => a.position - b.position)
+    : []
+
+  const menuNodeIndex = menuNode
+    ? menuBranchNodes.findIndex(node => node.id === menuNode.id)
+    : -1
+
+  const canMoveLeft = menuNodeIndex > 0
+
+  const canMoveRight =
+    menuNodeIndex >= 0 &&
+    menuNodeIndex < menuBranchNodes.length - 1
+
+  const hasAttachedOptionalBranch = menuNode
+    ? connections.some(connection => {
+        if (
+          connection.connectionType !== 'branch_entry' ||
+          connection.fromNodeId !== menuNode.id
+        ) {
+          return false
+        }
+
+        const entryNode = nodes.find(
+          node => node.id === connection.toNodeId,
+        )
+
+        if (!entryNode) return false
+
+        const entryBranch = branches.find(
+          branch => branch.id === entryNode.branchId,
+        )
+
+        return (
+          entryBranch?.branchType === 'optional' &&
+          nodes.some(node => node.branchId === entryBranch.id)
+        )
+      })
+    : false
+
+  const canRemove =
+    Boolean(menuNode) &&
+    !hasAttachedOptionalBranch
+
+  const removalBlockedReason = hasAttachedOptionalBranch
+    ? 'Remove every lesson from its optional branch before removing this lesson.'
+    : undefined
 
   const zoomIn = () => {
     setScale(current => Math.min(2, current + 0.15))
@@ -331,7 +575,7 @@ export default function LearningTreeCanvas({
     const nextScale = Math.min(
       availableWidth / layout.width,
       availableHeight / layout.height,
-      1
+      1,
     )
 
     setScale(Math.max(0.4, nextScale))
@@ -340,7 +584,7 @@ export default function LearningTreeCanvas({
   }
 
   const handleWheel = (
-    event: React.WheelEvent<HTMLDivElement>
+    event: React.WheelEvent<HTMLDivElement>,
   ) => {
     event.preventDefault()
 
@@ -351,13 +595,14 @@ export default function LearningTreeCanvas({
   }
 
   const handlePointerDown = (
-    event: React.PointerEvent<HTMLDivElement>
+    event: React.PointerEvent<HTMLDivElement>,
   ) => {
     const target = event.target as HTMLElement
 
     if (
       target.closest('button') ||
-      target.closest('.learning-branch')
+      target.closest('.learning-branch') ||
+      target.closest('.learning-lesson-action-menu')
     ) {
       return
     }
@@ -377,7 +622,7 @@ export default function LearningTreeCanvas({
   }
 
   const handlePointerMove = (
-    event: React.PointerEvent<HTMLDivElement>
+    event: React.PointerEvent<HTMLDivElement>,
   ) => {
     if (!isPanning) return
 
@@ -432,7 +677,9 @@ export default function LearningTreeCanvas({
         className={[
           'learning-tree-canvas__viewport',
           isPanning ? 'is-panning' : '',
-        ].join(' ')}
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -456,35 +703,64 @@ export default function LearningTreeCanvas({
             <defs>
               <marker
                 id="learning-tree-arrow"
-                markerWidth="8"
-                markerHeight="8"
-                refX="6"
-                refY="3"
+                markerWidth="10"
+                markerHeight="10"
+                refX="8"
+                refY="4"
                 orient="auto"
+                markerUnits="userSpaceOnUse"
               >
                 <path
-                  d="M0,0 L0,6 L6,3 z"
-                  fill="#8FA995"
+                  d="M0,0 L0,8 L8,4 z"
+                  fill="#6F9478"
                 />
               </marker>
             </defs>
 
-            {branchEntryLines.map(line => (
-              <path
-                key={line.id}
-                d={[
-                  `M ${line.from.x} ${line.from.y - layout.minTop}`,
-                  `C ${line.from.x + 60} ${line.from.y - layout.minTop},`,
-                  `${line.to.x - 60} ${line.to.y - layout.minTop},`,
-                  `${line.to.x} ${line.to.y - layout.minTop}`,
-                ].join(' ')}
-                fill="none"
-                stroke="#8FA995"
-                strokeWidth="3"
-                strokeDasharray="7 5"
-                markerEnd="url(#learning-tree-arrow)"
-              />
-            ))}
+            {connectionLines.map(line => {
+              const startX = line.from.x
+              const startY = line.from.y - layout.minTop
+              const endX = line.to.x
+              const endY = line.to.y - layout.minTop
+
+              let path: string
+
+              if (line.connectionType === 'sequence') {
+                const middleX = (startX + endX) / 2
+
+                path = [
+                  `M ${startX} ${startY}`,
+                  `C ${middleX} ${startY},`,
+                  `${middleX} ${endY},`,
+                  `${endX} ${endY}`,
+                ].join(' ')
+              } else {
+                const middleY = (startY + endY) / 2
+
+                path = [
+                  `M ${startX} ${startY}`,
+                  `C ${startX} ${middleY},`,
+                  `${endX} ${middleY},`,
+                  `${endX} ${endY}`,
+                ].join(' ')
+              }
+
+              return (
+                <path
+                  key={line.id}
+                  d={path}
+                  fill="none"
+                  stroke="#6F9478"
+                  strokeWidth="3"
+                  strokeDasharray={
+                    line.connectionType === 'branch_entry'
+                      ? '7 5'
+                      : undefined
+                  }
+                  markerEnd="url(#learning-tree-arrow)"
+                />
+              )
+            })}
           </svg>
 
           <div
@@ -493,25 +769,57 @@ export default function LearningTreeCanvas({
               transform: `translateY(${-layout.minTop}px)`,
             }}
           >
-            {layout.branches.map(item => (
-              <div
-                key={item.branch.id}
-                className="learning-tree-canvas__branch"
-                style={{
-                  left: item.left,
-                  top: item.top,
-                }}
-              >
-                <LearningBranchComponent
-                  branch={item.branch}
-                  nodes={nodes}
-                  selectedNodeId={selectedNodeId}
-                  readOnly={readOnly}
-                  onSelectLesson={handleSelectLesson}
-                  onAddLesson={onAddLesson}
-                />
-              </div>
-            ))}
+            {layout.branches.map(item => {
+              const branchNodes = nodes
+                .filter(node => node.branchId === item.branch.id)
+                .sort((a, b) => a.position - b.position)
+
+              const bounds = getBranchDragBounds(
+                branchNodes,
+                EMPTY_CARD_OFFSETS,
+              )
+
+              const sequenceWidth = Math.max(
+                branchNodes.length * CARD_STEP - 34,
+                bounds.rangeX,
+              )
+
+              const branchContentWidth =
+                sequenceWidth +
+                ADD_BUTTON_GAP +
+                ADD_BUTTON_WIDTH
+
+              return (
+                <div
+                  key={item.branch.id}
+                  className="learning-tree-canvas__branch"
+                  style={{
+                    left: item.left + bounds.minX,
+                    top: item.top + bounds.minY,
+                  }}
+                >
+                  <LearningBranchComponent
+                    branch={item.branch}
+                    nodes={nodes}
+                    selectedNodeId={selectedNodeId}
+                    readOnly={readOnly}
+                    cardOffsets={EMPTY_CARD_OFFSETS}
+                    lessonStatuses={lessonStatuses}
+                    containerStyle={{
+                      width: branchContentWidth,
+                      minWidth: branchContentWidth,
+                      boxSizing: 'border-box',
+                      minHeight:
+                        BRANCH_HEADER_HEIGHT +
+                        BRANCH_PADDING * 2 +
+                        Math.max(135, bounds.rangeY + CARD_HEIGHT),
+                    }}
+                    onSelectLesson={handleSelectLesson}
+                    onAddLesson={onAddLesson}
+                  />
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>
@@ -521,6 +829,13 @@ export default function LearningTreeCanvas({
           branchType={lessonMenu.branchType}
           top={lessonMenu.top}
           left={lessonMenu.left}
+          canMoveLeft={canMoveLeft}
+          canMoveRight={canMoveRight}
+          canRemove={canRemove}
+          removalBlockedReason={removalBlockedReason}
+          onMoveLeft={() => handleMoveLesson('left')}
+          onMoveRight={() => handleMoveLesson('right')}
+          onRemove={handleRemoveLesson}
           onAddSubBranch={handleAddSubBranch}
           onClose={() => setLessonMenu(null)}
         />

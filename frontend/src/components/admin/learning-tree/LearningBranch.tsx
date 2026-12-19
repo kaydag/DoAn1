@@ -1,16 +1,24 @@
 
+import type { CSSProperties } from 'react'
+
 import type {
   LearningBranch as LearningBranchType,
   LearningNode,
 } from '../../../services/learningMapService'
+import type { StudentLessonStatus } from '../../../services/studentLearningMapService'
 
 import LearningLessonCard from './LearningLessonCard'
+
+type CardOffsets = Record<number, { x: number; y: number }>
 
 type LearningBranchProps = {
   branch: LearningBranchType
   nodes: LearningNode[]
   selectedNodeId: number | null
   readOnly?: boolean
+  cardOffsets: CardOffsets
+  lessonStatuses?: Record<number, StudentLessonStatus>
+  containerStyle?: CSSProperties
   onSelectLesson: (
     nodeId: number,
     element: HTMLButtonElement
@@ -18,17 +26,46 @@ type LearningBranchProps = {
   onAddLesson?: (branchId: number) => void
 }
 
+const CARD_WIDTH = 220
+const CARD_STEP = 254
+const ADD_BUTTON_GAP = 14
+
 export default function LearningBranch({
   branch,
   nodes,
   selectedNodeId,
   readOnly = false,
+  cardOffsets,
+  lessonStatuses,
+  containerStyle,
   onSelectLesson,
   onAddLesson,
 }: LearningBranchProps) {
   const sortedNodes = [...nodes]
     .filter(node => node.branchId === branch.id)
     .sort((a, b) => a.position - b.position)
+
+  const rightmostCard = sortedNodes.reduce<{
+    right: number
+    top: number
+  } | null>((current, node) => {
+    const cardOffset = cardOffsets[node.id] ?? {
+      x: 0,
+      y: 0,
+    }
+
+    const candidate = {
+      right:
+        (node.position - 1) * CARD_STEP +
+        cardOffset.x +
+        CARD_WIDTH,
+      top: cardOffset.y,
+    }
+
+    return !current || candidate.right > current.right
+      ? candidate
+      : current
+  }, null)
 
   return (
     <section
@@ -39,6 +76,7 @@ export default function LearningBranch({
       ]
         .filter(Boolean)
         .join(' ')}
+      style={containerStyle}
     >
       <div className="learning-branch__header">
         <div>
@@ -68,23 +106,17 @@ export default function LearningBranch({
           >
             <LearningLessonCard
               lesson={node.lesson}
+              nodeId={node.id}
               position={index + 1}
               branchType={branch.branchType}
               selected={selectedNodeId === node.id}
               archived={Boolean(branch.archivedAt)}
+              offset={cardOffsets[node.id]}
+              studentStatus={lessonStatuses?.[node.id]}
               onClick={element =>
                 onSelectLesson(node.id, element)
               }
             />
-
-            {index < sortedNodes.length - 1 && (
-              <div
-                className="learning-branch__connector"
-                aria-hidden="true"
-              >
-                <span />
-              </div>
-            )}
           </div>
         ))}
 
@@ -94,6 +126,15 @@ export default function LearningBranch({
             <button
               type="button"
               className="learning-branch__add"
+              style={
+                rightmostCard
+                  ? {
+                      position: 'absolute',
+                      left: rightmostCard.right + ADD_BUTTON_GAP,
+                      top: rightmostCard.top,
+                    }
+                  : undefined
+              }
               onClick={() => onAddLesson(branch.id)}
               aria-label={`Add lesson to ${branch.name}`}
             >
