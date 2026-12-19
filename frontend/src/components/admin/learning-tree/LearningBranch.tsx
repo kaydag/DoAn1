@@ -5,6 +5,7 @@ import type {
   LearningBranch as LearningBranchType,
   LearningNode,
 } from '../../../services/learningMapService'
+import type { StudentLessonStatus } from '../../../services/studentLearningMapService'
 
 import LearningLessonCard from './LearningLessonCard'
 
@@ -16,6 +17,7 @@ type LearningBranchProps = {
   selectedNodeId: number | null
   readOnly?: boolean
   cardOffsets: CardOffsets
+  lessonStatuses?: Record<number, StudentLessonStatus>
   containerStyle?: CSSProperties
   onSelectLesson: (
     nodeId: number,
@@ -34,6 +36,7 @@ export default function LearningBranch({
   selectedNodeId,
   readOnly = false,
   cardOffsets,
+  lessonStatuses,
   containerStyle,
   onSelectLesson,
   onAddLesson,
@@ -109,6 +112,7 @@ export default function LearningBranch({
               selected={selectedNodeId === node.id}
               archived={Boolean(branch.archivedAt)}
               offset={cardOffsets[node.id]}
+              studentStatus={lessonStatuses?.[node.id]}
               onClick={element =>
                 onSelectLesson(node.id, element)
               }

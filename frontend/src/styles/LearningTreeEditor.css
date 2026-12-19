@@ -1368,3 +1368,120 @@
   font-size: 11px;
   line-height: 1.4;
 }
+
+
+/* ============================================
+   Student Learning Tree - Lesson Statuses
+============================================ */
+
+/* Completed lessons */
+.learning-lesson-card.is-completed {
+  border-color: #8FA995;
+  background: #F0F6ED;
+}
+
+.learning-lesson-card.is-completed .learning-lesson-card__number {
+  background: #3B7D4F;
+  color: #FFFFFF;
+}
+
+.learning-lesson-card.is-completed .learning-lesson-card__status {
+  color: #3B7D4F;
+  font-weight: 650;
+}
+
+/* Lessons currently being studied */
+.learning-lesson-card.is-in-progress {
+  border-color: #D6A64C;
+  background: #FFFBF1;
+  box-shadow: 0 2px 8px rgba(214, 166, 76, 0.12);
+}
+
+.learning-lesson-card.is-in-progress .learning-lesson-card__number {
+  background: #D6A64C;
+  color: #FFFFFF;
+}
+
+.learning-lesson-card.is-in-progress .learning-lesson-card__status {
+  color: #9A7024;
+  font-weight: 650;
+}
+
+/* Available lessons */
+.learning-lesson-card.is-available {
+  border-color: #B8CDB9;
+  background: #FFFFFF;
+}
+
+.learning-lesson-card.is-available .learning-lesson-card__status {
+  color: #3B7D4F;
+  font-weight: 600;
+}
+
+.learning-lesson-card.is-available:hover {
+  border-color: #3B7D4F;
+  background: #F7FAF5;
+  box-shadow: 0 4px 12px rgba(38, 62, 48, 0.09);
+}
+
+/* Locked lessons */
+.learning-lesson-card.is-locked {
+  border-color: #E3E6E0;
+  background: #F1F2EF;
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.learning-lesson-card.is-locked .learning-lesson-card__number {
+  background: #DDE1D9;
+  color: #788579;
+}
+
+.learning-lesson-card.is-locked .learning-lesson-card__title {
+  color: #788579;
+}
+
+.learning-lesson-card.is-locked .learning-lesson-card__status {
+  color: #788579;
+  font-weight: 500;
+}
+
+.learning-lesson-card.is-locked:hover {
+  border-color: #E3E6E0;
+  background: #F1F2EF;
+  box-shadow: none;
+}
+
+/* Student status text */
+.learning-lesson-card__status {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Keyboard accessibility */
+.learning-lesson-card:not(:disabled):focus-visible {
+  outline: 3px solid rgba(59, 125, 79, 0.3);
+  outline-offset: 3px;
+}
+
+/* Student canvas presentation */
+.student-learning-map .learning-tree-canvas {
+  height: 680px;
+}
+
+.student-learning-map .learning-branch__add {
+  display: none;
+}
+
+.student-learning-map .learning-branch {
+  cursor: default;
+}
+
+@media (max-width: 650px) {
+  .student-learning-map .learning-tree-canvas {
+    height: 560px;
+  }
+}

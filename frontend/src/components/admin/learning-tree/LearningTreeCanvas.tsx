@@ -7,6 +7,8 @@ import type {
   LearningNode,
 } from '../../../services/learningMapService'
 
+import type { StudentLessonStatus } from '../../../services/studentLearningMapService'
+
 import LearningBranchComponent from './LearningBranch'
 import LessonActionMenu from './LessonActionMenu'
 
@@ -32,6 +34,7 @@ type LearningTreeCanvasProps = {
   connections: LearningConnection[]
   selectedNodeId: number | null
   readOnly?: boolean
+  lessonStatuses?: Record<number, StudentLessonStatus>
   onSelectLesson: (nodeId: number) => void
   onAddLesson?: (branchId: number) => void
   onAddSubBranch?: (sourceNodeId: number) => void
@@ -133,6 +136,7 @@ export default function LearningTreeCanvas({
   connections,
   selectedNodeId,
   readOnly = false,
+  lessonStatuses,
   onSelectLesson,
   onAddLesson,
   onAddSubBranch,
@@ -800,6 +804,7 @@ export default function LearningTreeCanvas({
                     selectedNodeId={selectedNodeId}
                     readOnly={readOnly}
                     cardOffsets={EMPTY_CARD_OFFSETS}
+                    lessonStatuses={lessonStatuses}
                     containerStyle={{
                       width: branchContentWidth,
                       minWidth: branchContentWidth,
