@@ -1,6 +1,6 @@
 import { config } from '../config.js'
 import { AppError } from '../errors.js'
-import type { NewProduct } from '../types/product.js'
+import type { CategoryBaseline, NewProduct } from '../types/product.js'
 
 // Tra cứu song song 3 kho của Open Food Facts (thực phẩm, mỹ phẩm, sản phẩm khác)
 const HOSTS = [
@@ -58,6 +58,23 @@ export function offToProduct(barcode: string, off: Json): NewProduct {
     dataSource: 'openfoodfacts',
     verified: false,
     rawData: off,
+  }
+}
+
+// Điểm nền Agribalyse mà OFF gửi kèm (ecoscore_data.agribalyse) — dùng khi mã chưa có trong category_baselines
+export function offBaseline(off: Json): CategoryBaseline | null {
+  const scoreData = (off.environmental_score_data ?? off.ecoscore_data) as Json | undefined
+  const agb = scoreData?.agribalyse as Json | undefined
+  const code = str(agb?.code)
+  const ef = num(agb?.ef_total)
+  if (!code || ef == null) return null
+  return {
+    code: `agb:${code}`,
+    kind: Number(agb?.is_beverage) === 1 ? 'beverage' : 'food',
+    name: `Agribalyse ${code} (tự thêm từ Open Food Facts)`,
+    efSingleScore: ef,
+    baselineScore: null,
+    source: 'Agribalyse qua Open Food Facts ecoscore_data.agribalyse',
   }
 }
 

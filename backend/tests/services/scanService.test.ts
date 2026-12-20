@@ -11,7 +11,7 @@ const baseline: CategoryBaseline = {
 }
 
 let products: { [K in keyof ProductRepo]: ReturnType<typeof vi.fn> }
-let baselines: { findByCode: ReturnType<typeof vi.fn> }
+let baselines: { findByCode: ReturnType<typeof vi.fn>; upsert: ReturnType<typeof vi.fn> }
 let scans: { insert: ReturnType<typeof vi.fn>; listByUser: ReturnType<typeof vi.fn> }
 let lookupOff: ReturnType<typeof vi.fn>
 let service: ReturnType<typeof createScanService>
@@ -23,7 +23,7 @@ beforeEach(() => {
     upsertByBarcode: vi.fn(async (p) => ({ ...makeProduct(), ...p, id: 'new-id' })),
     search: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(),
   }
-  baselines = { findByCode: vi.fn().mockResolvedValue(baseline) }
+  baselines = { findByCode: vi.fn().mockResolvedValue(baseline), upsert: vi.fn().mockResolvedValue(undefined) }
   scans = { insert: vi.fn().mockResolvedValue(undefined), listByUser: vi.fn() }
   lookupOff = vi.fn().mockResolvedValue({ found: false })
   const deps: ScanDeps = {
@@ -109,6 +109,31 @@ describe('scanBarcode', () => {
     expect(r.insufficientDataReason).toBe('Chưa xác định được ngành hàng')
     expect(baselines.findByCode).not.toHaveBeenCalled()
     expect(scans.insert).toHaveBeenCalledWith(expect.objectContaining({ greenScore: null, greenGrade: null }))
+  })
+})
+
+describe('mã Agribalyse từ OFF chưa có trong category_baselines (khóa ngoại)', () => {
+  const offWithAgb = (agribalyse: Record<string, unknown> | undefined) => {
+    const { id, ...p } = makeProduct({ baselineCode: 'agb:99999', offEnvironmentalScore: 40 })
+    return { ...p, rawData: { ecoscore_data: { agribalyse } } }
+  }
+
+  it('có ef_total → tạo dòng điểm nền trước khi lưu sản phẩm', async () => {
+    baselines.findByCode.mockResolvedValue(null)
+    lookupOff.mockResolvedValue({ found: true, product: offWithAgb({ code: '99999', ef_total: 0.3, is_beverage: 1 }) })
+    await service.scanBarcode({ barcode: VALID, method: 'barcode_manual' })
+    expect(baselines.upsert).toHaveBeenCalledWith(expect.objectContaining({ code: 'agb:99999', kind: 'beverage', efSingleScore: 0.3 }))
+    expect(baselines.upsert.mock.invocationCallOrder[0]).toBeLessThan(products.upsertByBarcode.mock.invocationCallOrder[0])
+    expect(products.upsertByBarcode).toHaveBeenCalledWith(expect.objectContaining({ baselineCode: 'agb:99999' }))
+  })
+
+  it('không có ef_total → bỏ baselineCode để không vi phạm khóa ngoại', async () => {
+    baselines.findByCode.mockResolvedValue(null)
+    lookupOff.mockResolvedValue({ found: true, product: offWithAgb(undefined) })
+    const r = await service.scanBarcode({ barcode: VALID, method: 'barcode_manual' })
+    expect(baselines.upsert).not.toHaveBeenCalled()
+    expect(products.upsertByBarcode).toHaveBeenCalledWith(expect.objectContaining({ baselineCode: null }))
+    expect(r.greenScore?.score).toBe(40)
   })
 })
 

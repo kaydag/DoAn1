@@ -14,6 +14,7 @@ export interface ProductRepo {
 
 export interface BaselineRepo {
   findByCode(code: string): Promise<CategoryBaseline | null>
+  upsert(b: CategoryBaseline): Promise<void>
 }
 
 export interface ScanRecord {

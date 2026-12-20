@@ -15,4 +15,19 @@ export const supabaseBaselineRepo: BaselineRepo = {
       source: data.source,
     }
   },
+
+  async upsert(b) {
+    const { error } = await supabase.from('category_baselines').upsert(
+      {
+        code: b.code,
+        kind: b.kind,
+        name: b.name,
+        ef_single_score: b.efSingleScore,
+        baseline_score: b.baselineScore,
+        source: b.source,
+      },
+      { onConflict: 'code', ignoreDuplicates: true },
+    )
+    if (error) throw error
+  },
 }

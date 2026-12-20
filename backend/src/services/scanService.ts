@@ -1,8 +1,8 @@
 import { AppError } from '../errors.js'
-import type { GreenScoreResult, Product, ScanMethod } from '../types/product.js'
+import type { GreenScoreResult, NewProduct, Product, ScanMethod } from '../types/product.js'
 import { isValidEan, normalizeBarcode } from './barcode.js'
 import { computeGreenScore, METHOD_VERSION } from './greenScore/index.js'
-import { lookupOff, type OffLookup } from './openFoodFacts.js'
+import { lookupOff, offBaseline, type OffLookup } from './openFoodFacts.js'
 import { supabaseBaselineRepo } from './repos/baselineRepo.js'
 import { supabaseProductRepo } from './repos/productRepo.js'
 import { supabaseScanRepo } from './repos/scanRepo.js'
@@ -26,6 +26,18 @@ export function createScanService(deps: ScanDeps) {
     return { product, ...computeGreenScore(product, baseline) }
   }
 
+  // products.baseline_code có khóa ngoại tới category_baselines: mã Agribalyse lạ từ OFF
+  // thì tạo dòng điểm nền từ ef_total OFF gửi kèm, không có thì bỏ mã
+  async function ensureBaseline(p: NewProduct): Promise<NewProduct> {
+    if (!p.baselineCode || (await deps.baselines.findByCode(p.baselineCode))) return p
+    const fromOff = offBaseline((p.rawData ?? {}) as Record<string, unknown>)
+    if (fromOff?.code === p.baselineCode) {
+      await deps.baselines.upsert(fromOff)
+      return p
+    }
+    return { ...p, baselineCode: null }
+  }
+
   return {
     async scanBarcode(input: { barcode: string; method: ScanMethod; userId?: string }) {
       const barcode = normalizeBarcode(input.barcode)
@@ -37,7 +49,7 @@ export function createScanService(deps: ScanDeps) {
       if (!product) {
         const off = await deps.lookupOff(barcode)
         if (!off.found) throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Chưa có dữ liệu cho sản phẩm này')
-        product = await deps.products.upsertByBarcode(off.product)
+        product = await deps.products.upsertByBarcode(await ensureBaseline(off.product))
       }
 
       const view = await evaluate(product)
