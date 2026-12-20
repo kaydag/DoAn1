@@ -340,3 +340,11 @@ textarea.scan-input {
   font-size: 14px;
   font-weight: 600;
 }
+
+.scan-request {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--scan-border);
+}
