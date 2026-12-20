@@ -188,7 +188,7 @@ Chi tiết công thức, nguồn trích dẫn và hạn chế: xem `docs/superpo
 
 ### 5.1. Tóm tắt phương pháp
 
-**Chỉ số xanh = Điểm nền theo ngành hàng + Các điều chỉnh** (tổng điều chỉnh dương tối đa +25).
+**Chỉ số xanh = Điểm nền theo ngành hàng + Các điều chỉnh** (tổng các điều chỉnh tối đa +25).
 
 | Thành phần | Căn cứ |
 |---|---|
