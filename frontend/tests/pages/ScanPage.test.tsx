@@ -23,9 +23,9 @@ vi.mock('../../src/lib/supabase', () => ({ supabase: {} }))
 vi.mock('html5-qrcode', () => ({ Html5Qrcode: class {}, Html5QrcodeSupportedFormats: {} }))
 // Camera giả: nút giả lập đọc mã và giả lập không có camera
 vi.mock('../../src/components/scan/CameraScanner', () => ({
-  default: ({ onSubmit, onUnavailable }: { onSubmit: OnBarcode; onUnavailable: () => void }) => (
+  default: ({ onSubmit, onUnavailable, paused }: { onSubmit: OnBarcode; onUnavailable: () => void; paused?: boolean }) => (
     <div>
-      <button onClick={() => onSubmit('4006381333931', 'barcode_camera')}>giả lập decode</button>
+      <button onClick={() => !paused && onSubmit('4006381333931', 'barcode_camera')}>giả lập decode</button>
       <button onClick={onUnavailable}>giả lập không có camera</button>
     </div>
   ),
@@ -95,6 +95,20 @@ it('đang gửi, camera đọc thêm lần nữa → chỉ gọi scanBarcode 1 l
   await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
   expect(scanBarcode).toHaveBeenCalledTimes(1)
   expect(screen.getByText('Đang tra cứu sản phẩm…')).toBeInTheDocument()
+})
+
+it('sau lỗi A2, camera vẫn quét tiếp được sản phẩm khác', async () => {
+  scanBarcode
+    .mockImplementationOnce(async () => {
+      throw new ApiError(404, 'PRODUCT_NOT_FOUND', 'x')
+    })
+    .mockResolvedValueOnce(makeScanResult())
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
+  expect(await screen.findByText('Chưa có dữ liệu đánh giá cho sản phẩm này.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
+  expect(scanBarcode).toHaveBeenCalledTimes(2)
+  expect(await screen.findByTestId('where')).toHaveTextContent('/scan/products/p1')
 })
 
 it('ApiError PRODUCT_NOT_FOUND → panel A2', async () => {

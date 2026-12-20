@@ -97,7 +97,7 @@ export default function ScanPage() {
         {submitting && <p className="scan-notice" role="status">Đang tra cứu sản phẩm…</p>}
 
         {input === 'camera' && cameraAvailable && (
-          <CameraScanner onSubmit={handleBarcode} onUnavailable={handleCameraUnavailable} paused={submitting || Boolean(error)} />
+          <CameraScanner onSubmit={handleBarcode} onUnavailable={handleCameraUnavailable} paused={submitting} />
         )}
         {input === 'upload' && <BarcodeImageUpload onSubmit={handleBarcode} disabled={submitting} />}
         {input === 'manual' && <ManualBarcodeInput onSubmit={handleBarcode} disabled={submitting} />}
