@@ -9,6 +9,7 @@ import AdminLayout from './components/admin/AdminLayout'
 import { AuthProvider } from './contexts/AuthContext'
 
 import Home from './pages/Home'
+import ScanResultPage from './pages/ScanResultPage'
 import Login from './pages/Login'
 import HomePage from './pages/HomePage'
 import Dashboard from './pages/Dashboard'
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Login />} />
           <Route path="/" element={<HomePage />} />
+          <Route path="/scan/products/:id" element={<ScanResultPage />} />
 
           {/* Protected student routes */}
           <Route element={<ProtectedRoute />}>
