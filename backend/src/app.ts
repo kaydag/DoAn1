@@ -15,6 +15,7 @@ import uploadRouter from './routes/upload.js'
 // Tạo Express app (tách khỏi server.ts để test bằng supertest)
 export function createApp(extra?: (app: express.Express) => void) {
   const app = express()
+  app.set('trust proxy', config.trustProxy)
 
   app.use(helmet())
   app.use(cors({ origin: config.corsOrigin }))
