@@ -12,6 +12,7 @@ const navigationItems = [
   { label: 'Quizzes', path: '/quizzes', icon: 'ⓘ', end: false },
   { label: 'My Quizzes', path: '/my-quizzes', icon: '✎', end: false },
   { label: 'Green Actions', path: '/green-actions', icon: '♧', end: false },
+  { label: 'Quét sản phẩm', path: '/scan', icon: '⌁', end: false },
   { label: 'Leaderboard', path: '/leaderboard', icon: '♛', end: false },
   { label: 'Suggestions', path: '/suggestions', icon: '▱', end: false },
 ]
