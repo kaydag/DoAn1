@@ -58,7 +58,7 @@ describe('scanBarcode', () => {
   })
 
   it('không có trong DB, OFF có → upsert rồi trả kết quả', async () => {
-    const { id: _id, ...fromOff } = makeProduct({ productName: 'Từ OFF', dataSource: 'openfoodfacts' })
+    const { id, ...fromOff } = makeProduct({ productName: 'Từ OFF', dataSource: 'openfoodfacts' })
     lookupOff.mockResolvedValue({ found: true, product: fromOff })
     const r = await service.scanBarcode({ barcode: VALID, method: 'barcode_manual' })
     expect(products.upsertByBarcode).toHaveBeenCalledWith(fromOff)
@@ -66,7 +66,7 @@ describe('scanBarcode', () => {
   })
 
   it('upsert gặp trùng (repo trả bản ghi có sẵn) → vẫn thành công', async () => {
-    const { id: _id, ...fromOff } = makeProduct()
+    const { id, ...fromOff } = makeProduct()
     lookupOff.mockResolvedValue({ found: true, product: fromOff })
     products.upsertByBarcode.mockResolvedValue(makeProduct({ id: 'existing', productName: 'Bản có sẵn' }))
     const r = await service.scanBarcode({ barcode: VALID, method: 'barcode_manual' })
