@@ -1,0 +1,21 @@
+-- Điểm nền theo ngành hàng (spec mục 5.1, 5.2). Chạy sau migration 001.
+--
+-- Hướng dẫn bổ sung:
+-- * food / beverage: code = 'agb:<Code AGB>' trong Agribalyse 3.2 Synthèse
+--   (https://www.data.gouv.fr/datasets/agribalyse-synthese), ef_single_score = cột
+--   "Score unique EF 3.1" (mPt/kg). Với sản phẩm lấy từ Open Food Facts, mã và điểm
+--   có sẵn trong environmental_score_data.agribalyse (code, ef_total) — xem
+--   `npm run check:off <barcode>`.
+-- * nonfood: x = single score của sản phẩm đại diện PEFCR (JRC 2023, EUR 31414 EN, Bảng 14)
+--   hoặc Ecobalyse (dệt may). baseline_score = 100 × (ln xmax − ln x) / (ln xmax − ln xmin)
+--   trên tập các nhóm nonfood đã seed (lựa chọn của nhóm, v1.0). Ghi phép tính vào note.
+--
+-- Không điền số khi chưa đối chiếu với nguồn gốc.
+
+-- Mẫu (bỏ comment và điền số thật):
+-- insert into category_baselines (code, kind, name, ef_single_score, baseline_score, source, note) values
+--   ('agb:<code>', 'food', '<tên>', <mPt/kg>, null, 'Agribalyse 3.2 – EF 3.1 single score', null),
+--   ('pefcr:<nhom>', 'nonfood', '<tên>', null, <0–100>, 'JRC 2023 EUR 31414 EN, Table 14', 'x = … ; xmin = … ; xmax = …')
+-- on conflict (code) do update set
+--   kind = excluded.kind, name = excluded.name, ef_single_score = excluded.ef_single_score,
+--   baseline_score = excluded.baseline_score, source = excluded.source, note = excluded.note;
