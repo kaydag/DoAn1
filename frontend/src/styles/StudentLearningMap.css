@@ -402,3 +402,22 @@
     gap: 12px;
   }
 }
+
+.student-learning-map__lesson-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #3b7d4f;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.student-learning-map__lesson-button:hover {
+  background: #2f6840;
+}

@@ -12,6 +12,11 @@ import {
 } from '../services/mockLessonService'
 
 import {
+  uploadLessonImage,
+  getLessonStorageImageUrl,
+} from '../services/lessonImageService'
+
+import {
   getLessonById,
   saveLessonToSupabase,
   getTopics,
@@ -45,6 +50,12 @@ export default function EditLesson() {
   const [savedMessage, setSavedMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploadingImageBlocks, setUploadingImageBlocks] = useState<string[]>([])
+  const [imageUploadErrors, setImageUploadErrors] = useState<
+    Record<string, string>
+  >({})
+
+  const isUploadingImages = uploadingImageBlocks.length > 0
 
   // Automatically estimate reading time from text content.
   const readingTime = useMemo(() => {
@@ -262,6 +273,50 @@ export default function EditLesson() {
     )
   }
 
+  function getImageBlockKey(sectionId: number, blockId: number) {
+    return `${sectionId}:${blockId}`
+  }
+
+  async function handleImageUpload(
+    sectionId: number,
+    blockId: number,
+    file: File
+  ) {
+    if (!lesson) return
+
+    const key = getImageBlockKey(sectionId, blockId)
+
+    setUploadingImageBlocks((current) =>
+      current.includes(key) ? current : [...current, key]
+    )
+
+    setImageUploadErrors((current) => {
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+
+    try {
+      const storagePath = await uploadLessonImage(String(lesson.id), file)
+
+      updateBlock(sectionId, blockId, 'content', storagePath)
+    } catch (error) {
+      console.error('Could not upload lesson image:', error)
+
+      setImageUploadErrors((current) => ({
+        ...current,
+        [key]:
+          error instanceof Error
+            ? error.message
+            : 'Image upload failed. Please try again.',
+      }))
+    } finally {
+      setUploadingImageBlocks((current) =>
+        current.filter((item) => item !== key)
+      )
+    }
+  }
+
   function removeBlock(sectionId: number, blockId: number) {
     setSections((current) =>
       current.map((section) =>
@@ -426,7 +481,7 @@ export default function EditLesson() {
             type="button"
             className="edit-lesson-back"
             onClick={() => navigate('/admin/learning')}
-            disabled={saving}
+            disabled={saving || isUploadingImages}
           >
             ← Back to Learning Content
           </button>
@@ -452,7 +507,7 @@ export default function EditLesson() {
             type="button"
             className="edit-lesson-cancel"
             onClick={() => navigate('/admin/learning')}
-            disabled={saving}
+            disabled={saving || isUploadingImages}
           >
             Cancel
           </button>
@@ -462,7 +517,7 @@ export default function EditLesson() {
             type="button"
             className="edit-lesson-save"
             onClick={() => handleSave(false)}
-            disabled={saving}
+            disabled={saving || isUploadingImages}
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>
@@ -472,7 +527,7 @@ export default function EditLesson() {
               type="button"
               className="edit-lesson-cancel"
               onClick={() => handleSave(false)}
-              disabled={saving}
+              disabled={saving || isUploadingImages}
             >
               {saving ? 'Saving...' : 'Save Draft'}
             </button>
@@ -481,7 +536,7 @@ export default function EditLesson() {
               type="button"
               className="edit-lesson-save"
               onClick={() => handleSave(true)}
-              disabled={saving}
+              disabled={saving || isUploadingImages}
             >
               {saving ? 'Publishing...' : 'Publish Lesson'}
             </button>
@@ -768,11 +823,80 @@ export default function EditLesson() {
                                       placeholder="Write your lesson content..."
                                     />
                                   </label>
+                                ) : block.type === 'image' ? (
+                                  <div className="edit-lesson-image-editor">
+                                    <label>
+                                      Upload image
+                                      <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,image/gif"
+                                        disabled={uploadingImageBlocks.includes(
+                                          getImageBlockKey(section.id, block.id)
+                                        )}
+                                        onChange={(event) => {
+                                          const file = event.currentTarget.files?.[0]
+
+                                          // Reset so the same file can be selected again.
+                                          event.currentTarget.value = ''
+
+                                          if (file) {
+                                            void handleImageUpload(
+                                              section.id,
+                                              block.id,
+                                              file
+                                            )
+                                          }
+                                        }}
+                                      />
+                                      <small>
+                                        JPEG, PNG, WebP or GIF. Maximum file size: 5 MB.
+                                      </small>
+                                    </label>
+
+                                    {uploadingImageBlocks.includes(
+                                      getImageBlockKey(section.id, block.id)
+                                    ) && (
+                                      <p className="edit-lesson-image-uploading">
+                                        Uploading image...
+                                      </p>
+                                    )}
+
+                                    {imageUploadErrors[
+                                      getImageBlockKey(section.id, block.id)
+                                    ] && (
+                                      <p className="edit-lesson-image-error">
+                                        {
+                                          imageUploadErrors[
+                                            getImageBlockKey(section.id, block.id)
+                                          ]
+                                        }
+                                      </p>
+                                    )}
+
+                                    {block.content && (
+                                      <div className="edit-lesson-image-preview">
+                                        <img
+                                          src={
+                                            getLessonStorageImageUrl(block.content) ?? ''
+                                          }
+                                          alt={block.caption || 'Lesson image preview'}
+                                          style={{
+                                            display: 'block',
+                                            maxWidth: '100%',
+                                            maxHeight: 260,
+                                            objectFit: 'contain',
+                                            borderRadius: 8,
+                                          }}
+                                        />
+                                        <small>
+                                          Image ready. Remember to save the lesson.
+                                        </small>
+                                      </div>
+                                    )}
+                                  </div>
                                 ) : (
                                   <label>
-                                    {block.type === 'image'
-                                      ? 'Image URL'
-                                      : 'Video URL'}
+                                    Video URL
                                     <input
                                       value={block.content}
                                       onChange={(event) =>
@@ -783,16 +907,9 @@ export default function EditLesson() {
                                           event.target.value
                                         )
                                       }
-                                      placeholder={
-                                        block.type === 'image'
-                                          ? 'https://example.com/image.jpg'
-                                          : 'https://example.com/video'
-                                      }
+                                      placeholder="https://example.com/video"
                                     />
-                                    <small>
-                                      Paste a media URL. Upload integration can
-                                      be added later.
-                                    </small>
+                                    <small>Paste a video URL.</small>
                                   </label>
                                 )}
 

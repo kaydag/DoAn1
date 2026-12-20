@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 
 import LearningTreeCanvas from '../components/admin/learning-tree/LearningTreeCanvas'
 
@@ -20,6 +20,7 @@ const STATUS_LABELS: Record<StudentLessonStatus, string> = {
 
 export default function StudentLearningMap() {
   const { topicId } = useParams<{ topicId: string }>()
+  const navigate = useNavigate()
 
   const [mapData, setMapData] = useState<StudentLearningMapData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -201,13 +202,24 @@ export default function StudentLearningMap() {
                 </div>
 
                 {selectedStatus === 'locked' ? (
-                  <p className="student-learning-map__locked-message">
+                <p className="student-learning-map__locked-message">
                     Complete the required previous lesson to unlock this one.
-                  </p>
+                </p>
                 ) : (
-                  <p className="student-learning-map__coming-soon">
-                    The lesson viewer will be available here soon.
-                  </p>
+                <button
+                    type="button"
+                    className="student-learning-map__lesson-button"
+                    onClick={() =>
+                    navigate(`/learn/${parsedTopicId}/lesson/${selectedNode.lessonId}`)
+                    }
+                >
+                    {selectedStatus === 'completed'
+                    ? 'Review lesson'
+                    : selectedStatus === 'in_progress'
+                        ? 'Continue lesson'
+                        : 'Start lesson'}
+                    →
+                </button>
                 )}
               </>
             ) : (
