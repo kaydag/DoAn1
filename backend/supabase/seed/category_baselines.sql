@@ -19,3 +19,19 @@
 -- on conflict (code) do update set
 --   kind = excluded.kind, name = excluded.name, ef_single_score = excluded.ef_single_score,
 --   baseline_score = excluded.baseline_score, source = excluded.source, note = excluded.note;
+
+-- Dòng thật đầu tiên: lấy từ Open Food Facts (ecoscore_data.agribalyse) ngày 2026-12-20 bằng
+-- `npm run check:off <barcode>`. ef_single_score là ef_total OFF dùng; phiên bản Agribalyse do OFF quyết định
+-- (cần đối chiếu lại với file Agribalyse 3.2 Synthèse). Cũng là dữ liệu của tests/fixtures/off.
+insert into category_baselines (code, kind, name, ef_single_score, baseline_score, source, note) values
+  ('agb:31032', 'food', 'Agribalyse 31032 (tham chiếu: Nutella, 3017620422003)', 0.7, null,
+   'Agribalyse qua Open Food Facts ecoscore_data.agribalyse (truy xuất 2026-12-20)', null),
+  ('agb:24036', 'food', 'Agribalyse 24036 (tham chiếu: Prince, 7622210449283)', 0.502, null,
+   'Agribalyse qua Open Food Facts ecoscore_data.agribalyse (truy xuất 2026-12-20)', null),
+  ('agb:12001', 'food', 'Agribalyse 12001 (tham chiếu: Jockey 3% mg, 3033490506629)', 0.497, null,
+   'Agribalyse qua Open Food Facts ecoscore_data.agribalyse (truy xuất 2026-12-20)', null),
+  ('agb:2011', 'beverage', 'Agribalyse 2011 (tham chiếu: Jaouda Press Up cam, 6111266962910)', 0.115, null,
+   'Agribalyse qua Open Food Facts ecoscore_data.agribalyse (truy xuất 2026-12-20)', null)
+on conflict (code) do update set
+  kind = excluded.kind, name = excluded.name, ef_single_score = excluded.ef_single_score,
+  baseline_score = excluded.baseline_score, source = excluded.source, note = excluded.note;

@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import morgan from 'morgan'
 import { config } from './config.js'
 import { errorHandler, notFoundHandler } from './errors.js'
+import adminRouter from './routes/admin/index.js'
 import meRouter from './routes/me.js'
 import productRouter from './routes/product.routes.js'
 import productRequestRouter from './routes/productRequest.routes.js'
@@ -29,6 +30,7 @@ export function createApp(extra?: (app: express.Express) => void) {
   app.use('/api/scans', scanHistoryRouter)
   app.use('/api/products', productRouter)
   app.use('/api/product-requests', productRequestRouter)
+  app.use('/api/admin', adminRouter)
 
   extra?.(app)
 
