@@ -12,4 +12,5 @@ export const config = {
   supabaseUrl: required('SUPABASE_URL'),
   supabaseServiceRoleKey: required('SUPABASE_SERVICE_ROLE_KEY'),
   supabaseBucket: process.env.SUPABASE_BUCKET ?? 'uploads',
+  offUserAgent: required('OFF_USER_AGENT'),
 }
