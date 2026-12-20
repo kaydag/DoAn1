@@ -22,7 +22,9 @@ const panel = (props: Partial<Parameters<typeof ScanErrorPanel>[0]> = {}) =>
     </MemoryRouter>,
   )
 
-beforeEach(() => createProductRequest.mockReset())
+beforeEach(() => {
+  createProductRequest.mockReset()
+})
 
 describe('ScanErrorPanel', () => {
   it.each(['invalid', 'unavailable', 'rate_limited', 'network'] as const)('%s → đúng thông báo', (kind) => {
