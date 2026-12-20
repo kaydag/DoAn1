@@ -162,7 +162,7 @@ Lịch sử quét được lưu cả khi `green_score` null (sản phẩm có nh
 
 ## 5. Chỉ số xanh (`methodVersion = "1.0"`)
 
-**Tổng quát:** `score = baseline + adjustments`, trong đó tổng các điều chỉnh **dương** bị chặn ở **+25** (OFF). `grade` xếp theo điểm gốc (mục 2, #7). Điểm gốc có thể > 100 hoặc < 0; FE chỉ giới hạn 0–100 khi vẽ.
+**Tổng quát:** `score = baseline + adjustments`, trong đó **tổng ròng** các điều chỉnh (cộng và trừ gộp lại) bị chặn trên ở **+25**, đúng như code OFF (`EnvironmentalScore.pm`, commit `e0e9688`). `grade` xếp theo điểm gốc (mục 2, #7). Điểm gốc có thể > 100 hoặc < 0; FE chỉ giới hạn 0–100 khi vẽ.
 
 ### 5.1. Điểm nền — thực phẩm / đồ uống
 
@@ -184,7 +184,7 @@ Lịch sử quét được lưu cả khi `green_score` null (sản phẩm có nh
 
 | Thành phần | Áp dụng | Giá trị | Nguồn |
 |---|---|---|---|
-| Nhãn sản xuất / sinh thái | mọi hàng | Nhãn có trong bảng nhãn của OFF: dùng đúng giá trị OFF (+10 / +15 / +20). Nhãn sinh thái loại I (Nhãn sinh thái VN, EU Ecolabel, Singapore Green Label, Thai Green Label): **+15**. Lấy mức cao nhất, tối đa +20. | OFF; mức +15 cho nhãn loại I là **lựa chọn của nhóm** |
+| Nhãn sản xuất / sinh thái | mọi hàng | Nhãn có trong bảng nhãn của OFF: dùng đúng giá trị OFF (+10 / +15 / +20). Nhãn sinh thái loại I (Nhãn sinh thái VN, EU Ecolabel, Singapore Green Label, Thai Green Label): **+15**. Cộng dồn các nhãn rồi chặn ở +20 (như OFF). | OFF; mức +15 cho nhãn loại I là **lựa chọn của nhóm** |
 | Chính sách môi trường quốc gia (EPI) | mọi hàng, chỉ khi không có bonus nhãn | `EPI/10 − 5` theo `fr_countries.csv` của OFF (VN = 0) | OFF |
 | Vận chuyển | — | **0 ở v1.0** (bảng khoảng cách của OFF tính cho người tiêu dùng ở Pháp, không dùng được cho VN) | hạn chế, ghi trong báo cáo |
 | Bao bì | mọi hàng | `round(packaging_score/10 − 10)`, tối thiểu −15. `packaging_score` = trung bình điểm vật liệu các thành phần theo `fr_packaging_materials.csv` của OFF. Không rõ bao bì → 0 và hạ độ tin cậy. | OFF; lấy trung bình là **đơn giản hóa của nhóm** |
