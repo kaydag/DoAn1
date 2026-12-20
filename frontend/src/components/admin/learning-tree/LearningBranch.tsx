@@ -5,6 +5,7 @@ import type {
   LearningBranch as LearningBranchType,
   LearningNode,
 } from '../../../services/learningMapService'
+
 import type { StudentLessonStatus } from '../../../services/studentLearningMapService'
 
 import LearningLessonCard from './LearningLessonCard'
@@ -73,6 +74,7 @@ export default function LearningBranch({
         'learning-branch',
         `learning-branch--${branch.branchType}`,
         branch.archivedAt ? 'is-archived' : '',
+        readOnly ? 'is-read-only' : '',
       ]
         .filter(Boolean)
         .join(' ')}
