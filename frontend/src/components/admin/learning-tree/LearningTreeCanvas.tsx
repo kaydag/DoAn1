@@ -158,9 +158,16 @@ export default function LearningTreeCanvas({
     offsetY: 0,
   })
 
+  // Read-only mode must never leave an admin menu open.
+  useEffect(() => {
+    if (readOnly) {
+      setLessonMenu(null)
+    }
+  }, [readOnly])
+
   // Keep the menu attached to its selected card.
   useEffect(() => {
-    if (!lessonMenu) return
+    if (!lessonMenu || readOnly) return
 
     const updateMenuPosition = () => {
       if (!lessonMenu.anchor.isConnected) {
@@ -212,7 +219,7 @@ export default function LearningTreeCanvas({
       window.removeEventListener('resize', updateMenuPosition)
       window.removeEventListener('scroll', updateMenuPosition, true)
     }
-  }, [lessonMenu?.nodeId, lessonMenu?.anchor, offset, scale])
+  }, [lessonMenu?.nodeId, lessonMenu?.anchor, offset, scale, readOnly])
 
   const layout = useMemo(() => {
     const nodeMap = new Map(nodes.map(node => [node.id, node]))
@@ -482,21 +489,21 @@ export default function LearningTreeCanvas({
   }
 
   function handleAddSubBranch() {
-    if (!lessonMenu) return
+    if (!lessonMenu || readOnly) return
 
     onAddSubBranch?.(lessonMenu.nodeId)
     setLessonMenu(null)
   }
 
   function handleMoveLesson(direction: 'left' | 'right') {
-    if (!lessonMenu) return
+    if (!lessonMenu || readOnly) return
 
     onMoveLesson?.(lessonMenu.nodeId, direction)
     setLessonMenu(null)
   }
 
   function handleRemoveLesson() {
-    if (!lessonMenu) return
+    if (!lessonMenu || readOnly) return
 
     onRemoveLesson?.(lessonMenu.nodeId)
     setLessonMenu(null)
@@ -601,7 +608,7 @@ export default function LearningTreeCanvas({
 
     if (
       target.closest('button') ||
-      target.closest('.learning-branch') ||
+      (!readOnly && target.closest('.learning-branch')) ||
       target.closest('.learning-lesson-action-menu')
     ) {
       return
@@ -641,7 +648,14 @@ export default function LearningTreeCanvas({
   }
 
   return (
-    <div className="learning-tree-canvas">
+    <div
+      className={[
+        'learning-tree-canvas',
+        readOnly ? 'is-read-only' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       <div className="learning-tree-canvas__toolbar">
         <div className="learning-tree-canvas__zoom">
           <button

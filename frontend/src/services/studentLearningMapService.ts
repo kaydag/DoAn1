@@ -26,7 +26,6 @@ export type StudentLearningMap = {
   lessonStatuses: Record<number, StudentLessonStatus>
 }
 
-
 type BranchProgressRow = {
   branch_id: number
   furthest_reached_lesson_id: number | null
@@ -45,7 +44,6 @@ type PrerequisiteRow = {
 export async function getStudentLearningMap(
   topicId: number
 ): Promise<StudentLearningMap> {
-  // 1. Identify the authenticated student.
   const {
     data: { user },
     error: userError,
@@ -57,7 +55,7 @@ export async function getStudentLearningMap(
     throw new Error('You must be logged in to view this learning map.')
   }
 
-  // 2. Get the active topic.
+  // 1. Get the active topic.
   const { data: topicRow, error: topicError } = await supabase
     .from('topics')
     .select(
@@ -82,7 +80,7 @@ export async function getStudentLearningMap(
     treeRevision: Number(topicRow.tree_revision ?? 1),
   }
 
-  // 3. Get active branches.
+  // 2. Get active branches.
   const { data: branchRows, error: branchError } = await supabase
     .from('learning_branches')
     .select('id, topic_id, name, branch_type, archived_at')
@@ -112,7 +110,7 @@ export async function getStudentLearningMap(
 
   const branchIds = branches.map(branch => branch.id)
 
-  // 4. Get active lesson placements.
+  // 3. Get active lesson placements.
   const { data: nodeRows, error: nodeError } = await supabase
     .from('learning_nodes')
     .select('id, branch_id, lesson_id, position, x, y')
@@ -136,7 +134,7 @@ export async function getStudentLearningMap(
     }
   }
 
-  // 5. Get published lessons belonging to this topic.
+  // 4. Get published lessons belonging to this topic.
   const { data: lessonRows, error: lessonError } = await supabase
     .from('lessons')
     .select('id, title, description, estimated_minutes')
@@ -159,7 +157,6 @@ export async function getStudentLearningMap(
     ])
   )
 
-  // Ignore placements whose lessons are unpublished or unavailable.
   const nodes: LearningNode[] = (nodeRows ?? [])
     .filter(node => lessonById.has(Number(node.lesson_id)))
     .map(node => ({
@@ -185,7 +182,7 @@ export async function getStudentLearningMap(
   const nodeIds = nodes.map(node => node.id)
   const lessonIds = [...new Set(nodes.map(node => node.lessonId))]
 
-  // 6. Get connections between active placements.
+  // 5. Get connections between active placements.
   const { data: connectionRows, error: connectionError } = await supabase
     .from('learning_connections')
     .select('id, from_node_id, to_node_id, connection_type')
@@ -208,7 +205,7 @@ export async function getStudentLearningMap(
         | 'branch_entry',
     }))
 
-  // 7. Get this student's branch progression.
+  // 6. Get this student's branch progression.
   const { data: branchProgressRows, error: branchProgressError } =
     await supabase
       .from('learning_branch_progress')
@@ -232,7 +229,7 @@ export async function getStudentLearningMap(
     ])
   )
 
-  // 8. Get prerequisites for lessons in this map.
+  // 7. Get prerequisites for lessons in this map.
   const { data: prerequisiteRows, error: prerequisiteError } =
     await supabase
       .from('lesson_prerequisites')
@@ -248,7 +245,6 @@ export async function getStudentLearningMap(
     })
   )
 
-  // A prerequisite can belong to a lesson outside this topic.
   const progressLessonIds = [
     ...new Set([
       ...lessonIds,
@@ -256,7 +252,7 @@ export async function getStudentLearningMap(
     ]),
   ]
 
-  // 9. Get this student's lesson progress.
+  // 8. Get this student's lesson progress.
   const { data: lessonProgressRows, error: lessonProgressError } =
     await supabase
       .from('lesson_progress')
@@ -279,7 +275,7 @@ export async function getStudentLearningMap(
       .map(([lessonId]) => lessonId)
   )
 
-  // 10. Group nodes by branch and sort by active position.
+  // 9. Group nodes by branch and sort by active position.
   const nodesByBranch = new Map<number, LearningNode[]>()
 
   for (const node of nodes) {
@@ -293,7 +289,7 @@ export async function getStudentLearningMap(
     branchNodes.sort((a, b) => a.position - b.position)
   }
 
-  // 11. Determine which optional branches have been unlocked.
+  // 10. Determine which optional branches have been unlocked.
   const optionalBranchUnlocked = new Map<number, boolean>()
 
   for (const branch of branches) {
@@ -328,7 +324,7 @@ export async function getStudentLearningMap(
     )
   }
 
-  // 12. Calculate status for every placement.
+  // 11. Calculate status for every placement.
   const lessonStatuses: Record<number, StudentLessonStatus> = {}
 
   for (const branch of branches) {
@@ -338,27 +334,27 @@ export async function getStudentLearningMap(
     const furthestLessonId =
       branchProgress?.furthest_reached_lesson_id ?? null
 
-    const furthestNode = furthestLessonId === null
-      ? null
-      : branchNodes.find(node => node.lessonId === furthestLessonId) ?? null
+    const furthestNode =
+      furthestLessonId === null
+        ? null
+        : branchNodes.find(node => node.lessonId === furthestLessonId) ?? null
 
-    // The RPC rejects a milestone that no longer exists in the
-    // active branch. Do not silently unlock the first lesson.
     if (furthestLessonId !== null && !furthestNode) {
       throw new Error(
         `Learning progress for branch "${branch.name}" is out of sync with the active learning map.`
       )
     }
 
+    // The optional entry requirement applies only before the branch
+    // has a progression milestone, matching the student-start RPC.
     const isOptionalLocked =
       branch.branchType === 'optional' &&
+      furthestLessonId === null &&
       optionalBranchUnlocked.get(branch.id) !== true
 
     for (const node of branchNodes) {
       const personalStatus = lessonProgressById.get(node.lessonId)
 
-      // Completed and in-progress lessons retain their status.
-      // The RPC allows these students to revisit or resume them.
       if (personalStatus === 'completed') {
         lessonStatuses[node.id] = 'completed'
         continue
@@ -369,15 +365,11 @@ export async function getStudentLearningMap(
         continue
       }
 
-      // Optional branch entry must be completed first.
       if (isOptionalLocked) {
         lessonStatuses[node.id] = 'locked'
         continue
       }
 
-      // Match student_start_lesson_before_branch_archive:
-      // - With no milestone, only position 1 is initially reachable.
-      // - With a milestone, positions up to that milestone are reachable.
       const isReached = furthestNode
         ? node.position <= furthestNode.position
         : node.position === 1
@@ -387,7 +379,6 @@ export async function getStudentLearningMap(
         continue
       }
 
-      // Prerequisites are checked when starting a new lesson.
       const lessonPrerequisites = prerequisites.filter(
         prerequisite => prerequisite.lesson_id === node.lessonId
       )

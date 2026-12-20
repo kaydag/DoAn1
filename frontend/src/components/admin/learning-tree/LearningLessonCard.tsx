@@ -45,6 +45,7 @@ export default function LearningLessonCard({
     <button
       type="button"
       data-node-id={nodeId}
+      data-status={studentStatus}
       className={[
         'learning-lesson-card',
         `learning-lesson-card--${branchType}`,

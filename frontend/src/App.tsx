@@ -23,6 +23,8 @@ import QuizHistory from './pages/QuizHistory'
 import MyQuizzes from './pages/MyQuizzes'
 import StudentQuizEditor from './pages/StudentQuizEditor'
 import ResourceDetail from './pages/ResourceDetail'
+import StudentLearningMap from './pages/StudentLearningMap'
+import StudentLessonPage from './pages/student/StudentLessonPage'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -65,6 +67,14 @@ export default function App() {
 
               {/* Learning */}
               <Route path="/learn" element={<Learn />} />
+              <Route
+                path="/learn/:topicId"
+                element={<StudentLearningMap />}
+              />
+              <Route
+                path="/learn/:topicId/lesson/:lessonId"
+                element={<StudentLessonPage />}
+              />
 
               {/* Green actions */}
               <Route path="/green-actions/:id" element={<GreenActionDetail />} />
