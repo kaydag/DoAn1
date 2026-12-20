@@ -1,4 +1,5 @@
 import { supabase } from '../../config/supabase.js'
+import { AppError } from '../../errors.js'
 import type { NewProduct, Product } from '../../types/product.js'
 import type { ProductRepo } from './types.js'
 
@@ -55,6 +56,13 @@ export function productToRow(p: Partial<NewProduct>): Row {
 
 const table = () => supabase.from('products')
 
+// Lỗi ràng buộc khi admin ghi dữ liệu → mã lỗi rõ ràng thay vì 500
+function mapWriteError(error: { code?: string }): Error {
+  if (error.code === '23505') return new AppError(409, 'DUPLICATE_BARCODE', 'Barcode này đã có sản phẩm khác')
+  if (error.code === '23503') return new AppError(400, 'INVALID_BASELINE_CODE', 'Mã ngành hàng (baselineCode) không tồn tại')
+  return error as Error
+}
+
 export const supabaseProductRepo: ProductRepo = {
   async findByBarcode(barcode) {
     const { data, error } = await table().select('*').eq('barcode', barcode).maybeSingle()
@@ -92,14 +100,14 @@ export const supabaseProductRepo: ProductRepo = {
 
   async create(p) {
     const { data, error } = await table().insert(productToRow(p)).select('*').single()
-    if (error) throw error
+    if (error) throw mapWriteError(error)
     return rowToProduct(data)
   },
 
   async update(id, patch) {
     const row = { ...productToRow(patch), updated_at: new Date().toISOString() }
     const { data, error } = await table().update(row).eq('id', id).select('*').maybeSingle()
-    if (error) throw error
+    if (error) throw mapWriteError(error)
     return data ? rowToProduct(data) : null
   },
 
