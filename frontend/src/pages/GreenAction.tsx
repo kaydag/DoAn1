@@ -10,6 +10,18 @@ import {
 } from "../services/greenActionService";
 import "./GreenActions.css";
 
+function getActionIcon(icon: string): string {
+  const icons: Record<string, string> = {
+    recycle: "♻️",
+    zap: "⚡",
+    bike: "🚲",
+    "shopping-bag": "🛍️",
+    leaf: "🌱",
+  };
+
+  return icons[icon] ?? "🌱";
+}
+
 export default function GreenActions() {
   const navigate = useNavigate();
 
@@ -37,7 +49,9 @@ export default function GreenActions() {
         setPreviouslyCompletedCount(data.previouslyCompletedCount);
       } catch (error) {
         setPageError(
-          error instanceof Error ? error.message : "Failed to load green actions.",
+          error instanceof Error
+            ? error.message
+            : "Failed to load green actions.",
         );
       } finally {
         setIsLoading(false);
@@ -47,19 +61,19 @@ export default function GreenActions() {
     loadData();
   }, []);
 
-  const completedCount =
-    previouslyCompletedCount +
-    actions.filter((action) => action.completed).length;
-
   async function markComplete(id: number) {
     try {
       setPageError("");
 
       const updatedActions = await markGreenActionComplete(id);
+
       setActions(updatedActions);
+      setPreviouslyCompletedCount((count) => count + 1);
     } catch (error) {
       setPageError(
-        error instanceof Error ? error.message : "Failed to complete action.",
+        error instanceof Error
+          ? error.message
+          : "Failed to complete action.",
       );
     }
   }
@@ -98,13 +112,25 @@ export default function GreenActions() {
   }
 
   if (isLoading) {
-    return <div className="ga-page">Loading green actions...</div>;
+    return (
+      <div className="ga-page">
+        <main className="ga-main">
+          <div className="ga-content">
+            <p>Loading green actions...</p>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   if (pageError && actions.length === 0) {
     return (
       <div className="ga-page">
-        <p className="ga-form-error">{pageError}</p>
+        <main className="ga-main">
+          <div className="ga-content">
+            <p className="ga-form-error">{pageError}</p>
+          </div>
+        </main>
       </div>
     );
   }
@@ -114,10 +140,11 @@ export default function GreenActions() {
       <main className="ga-main">
         <section className="ga-content">
           <div className="ga-heading">
+            <span className="ga-heading-kicker">LIVE GREENER</span>
             <h1>Small actions. Real-world change.</h1>
             <p>
-              Turn what you learn into something you do. Choose a little green
-              step for today.
+              Turn what you learn into something you do. Choose a little
+              green step for today.
             </p>
           </div>
 
@@ -125,68 +152,88 @@ export default function GreenActions() {
 
           <div className="ga-summary-row">
             <span className="ga-completed-pill">
-              {completedCount} actions completed
+              {previouslyCompletedCount} completions
             </span>
             <span className="ga-summary-hint">
               Done it in real life? Mark it complete to earn points.
             </span>
           </div>
 
-          <div className="ga-actions-grid">
-            {actions.map((action) => (
-              <article
-                className={`ga-action-card ${
-                  action.completed ? "is-completed" : ""
-                }`}
-                key={action.id}
-              >
-                <div className="ga-action-card-top">
-                  <span className="ga-action-icon" aria-hidden="true">
-                    {action.icon}
-                  </span>
-
-                  <span className={`ga-points-pill ${action.tone}`}>
-                    +{action.points} points
-                  </span>
-                </div>
-
-                <h2>{action.title}</h2>
-
-                <p className="ga-action-description">
-                  {action.description}
-                </p>
-
-                <button
-                  type="button"
-                  className="ga-details-link"
-                  onClick={() => navigate(`/green-actions/${action.id}`)}
+          {actions.length === 0 ? (
+            <div className="ga-empty-actions">
+              <span>🌱</span>
+              <h2>No actions available right now</h2>
+              <p>Check back later for new ways to make a difference.</p>
+            </div>
+          ) : (
+            <div className="ga-actions-grid">
+              {actions.map((action) => (
+                <article
+                  className={`ga-action-card ${
+                    action.completed ? "is-completed" : ""
+                  }`}
+                  key={action.id}
                 >
-                  View action details <span aria-hidden="true">→</span>
-                </button>
+                  <div className="ga-action-card-top">
+                    <span
+                      className={`ga-action-icon ${action.tone}`}
+                      aria-hidden="true"
+                    >
+                      {getActionIcon(action.icon)}
+                    </span>
 
-                <button
-                  type="button"
-                  className="ga-complete-button"
-                  disabled={action.completed}
-                  onClick={() => markComplete(action.id)}
-                >
-                  {action.completed ? "Completed ✓" : "Mark complete"}
-                </button>
-              </article>
-            ))}
+                    <span className={`ga-points-pill ${action.tone}`}>
+                      +{action.points} points
+                    </span>
+                  </div>
 
-            <article className="ga-encouragement-card">
-              <span className="ga-encouragement-icon">♧</span>
+                  <h2>{action.title}</h2>
+
+                  <p className="ga-action-description">
+                    {action.description}
+                  </p>
+
+                  <button
+                    type="button"
+                    className="ga-details-link"
+                    onClick={() => navigate(`/green-actions/${action.id}`)}
+                  >
+                    View action details <span aria-hidden="true">→</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="ga-complete-button"
+                    disabled={action.completed}
+                    onClick={() => markComplete(action.id)}
+                  >
+                    {action.completed ? "Completed ✓" : "Mark complete"}
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <section className="ga-encouragement-banner">
+            <span className="ga-encouragement-icon" aria-hidden="true">
+              🌱
+            </span>
+
+            <div className="ga-encouragement-copy">
               <h2>Progress, not perfection.</h2>
               <p>
-                Pick an action that works for your day. Repeating a small
-                change is how a habit takes root.
+                Small steps today. A greener tomorrow.
               </p>
-              <a href="/learn">
-                Explore the lessons behind the actions →
-              </a>
-            </article>
-          </div>
+            </div>
+
+            <button
+              type="button"
+              className="ga-encouragement-link"
+              onClick={() => navigate("/learn")}
+            >
+              Explore related lessons <span>→</span>
+            </button>
+          </section>
 
           <section className="ga-suggest-panel">
             <div className="ga-suggest-copy">
@@ -290,8 +337,8 @@ export default function GreenActions() {
                 <span className="ga-modal-kicker">COMMUNITY IDEAS</span>
                 <h2 id="ga-modal-title">Suggest a green action</h2>
                 <p>
-                  Share a small, realistic action that could help people live
-                  more sustainably.
+                  Share a small, realistic action that could help people
+                  live more sustainably.
                 </p>
               </div>
 
