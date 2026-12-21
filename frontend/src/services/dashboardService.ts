@@ -1,105 +1,95 @@
+import {
+  getLearnPageData,
+  type LearnTopic,
+} from './learnService'
 
-export type DashboardActivity = {
-  icon: string
-  title: string
-  detail: string
-  points: string
+// ============================================
+// Types
+// ============================================
+
+export type ContinueLearningData = {
+  topicId: number
+  topicTitle: string
+  lessonId: number
+  lessonTitle: string
+  description: string
+  estimatedMinutes: number
+  status: 'in_progress' | 'available'
 }
 
-export type DashboardWeekDay = {
-  day: string
-  label: string
-  done: boolean
+export type GreenActionsTodayData = {
+  completedCount: number
 }
 
 export type DashboardPageData = {
-  level: number
-  streak: number
   completedLessons: number
   totalLessons: number
-  pointsThisWeek: number
-
-  currentLesson: {
-    topic: string
-    title: string
-    description: string
-    lessonNumber: number
-    totalInTopic: number
-    duration: string
-  }
-
-  dailyChallenge: {
-    title: string
-    description: string
-    reward: number
-  }
-
-  weekDays: DashboardWeekDay[]
-  learningDays: number
-  totalLearningDays: number
-
-  activities: DashboardActivity[]
+  topics: LearnTopic[]
+  continueLearning: ContinueLearningData | null
+  greenActionsToday: GreenActionsTodayData | null
 }
 
-const mockDashboardData: DashboardPageData = {
-  level: 4,
-  streak: 5,
-  completedLessons: 12,
-  totalLessons: 24,
-  pointsThisWeek: 120,
-
-  currentLesson: {
-    topic: 'Recycling',
-    title: 'Sort it right.',
-    description:
-      'Learn what belongs in each bin — and why a quick rinse matters.',
-    lessonNumber: 3,
-    totalInTopic: 4,
-    duration: '6 min',
-  },
-
-  dailyChallenge: {
-    title: 'Bring your own bottle!',
-    description:
-      'Take a reusable bottle on your next outing. One less single-use bottle is a little win.',
-    reward: 30,
-  },
-
-  weekDays: [
-    { day: 'M', label: 'Mon', done: true },
-    { day: 'T', label: 'Tue', done: true },
-    { day: 'W', label: 'Wed', done: true },
-    { day: 'T', label: 'Thu', done: false },
-    { day: 'F', label: 'Fri', done: false },
-  ],
-
-  learningDays: 3,
-  totalLearningDays: 5,
-
-  activities: [
-    {
-      icon: '🌱',
-      title: 'Completed "Switch to smarter lighting"',
-      detail: 'Today · Energy lesson',
-      points: '+40',
-    },
-    {
-      icon: '♻️',
-      title: 'Used a reusable shopping bag',
-      detail: 'Yesterday · Green action',
-      points: '+20',
-    },
-    {
-      icon: '💧',
-      title: 'Passed the "Save every drop" quiz',
-      detail: 'Monday · 3 of 3 correct',
-      points: '+60',
-    },
-  ],
-}
+// ============================================
+// Dashboard Data
+// ============================================
 
 export async function getDashboardPageData(): Promise<DashboardPageData> {
-  // Mock service for now.
-  // Later, replace this implementation with a real API request.
-  return mockDashboardData
+  // Reuse the existing learning overview API.
+  // This keeps dashboard progress consistent with the Learn page.
+  const learnData = await getLearnPageData()
+
+  // TODO:
+  // Connect this to a cross-topic student learning API.
+  // The existing getStudentLearningMap(topicId) only returns
+  // the map for one topic at a time.
+  const continueLearning = await getContinueLearning()
+
+  // TODO:
+  // Connect this to a student green-action summary API.
+  const greenActionsToday = await getGreenActionsToday()
+
+  return {
+    completedLessons: learnData.user.completedLessons,
+    totalLessons: learnData.user.totalLessons,
+    topics: learnData.topics,
+    continueLearning,
+    greenActionsToday,
+  }
+}
+
+// ============================================
+// Placeholder APIs
+// ============================================
+
+/**
+ * TODO: Implement a cross-topic query that returns:
+ * 1. The student's most relevant in-progress lesson, if any.
+ * 2. Otherwise, the next available lesson.
+ *
+ * The implementation must respect the existing learning-tree rules:
+ * prerequisites, optional branches, and branch progression.
+ *
+ * Do not return mock lesson data.
+ */
+export async function getContinueLearning(): Promise<ContinueLearningData | null> {
+  return null
+}
+
+/**
+ * TODO: Query green_action_logs for the authenticated student
+ * and count completed actions for the current local day.
+ *
+ * Confirm the intended timezone and completion status before
+ * implementing the date filter.
+ */
+export async function getGreenActionsToday(): Promise<GreenActionsTodayData | null> {
+  return null
+}
+
+/**
+ * TODO: Implement after the shared points transaction ledger
+ * is created and connected to point-awarding events.
+ */
+export async function getPointsEarnedToday(): Promise<number | null> {
+  return null
 }
