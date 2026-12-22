@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
+import SignupVerification from "../components/SignupVerification";
 import "./Login.css";
 
 const GREEN = "#3B7D4F";
@@ -178,7 +179,7 @@ const styles = {
 } as const;
 
 export default function Login() {
-  const { session, role, loading: authLoading  } = useAuth();;
+  const { session, role, loading: authLoading } = useAuth();
   const location = useLocation();
 
   const [email, setEmail] = useState("");
@@ -186,6 +187,8 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [pending, setPending] = useState<{ email: string; sent: boolean } | null>(null);
 
   const [mode, setMode] = useState<"login" | "signup">(
     location.pathname === "/register" ? "signup" : "login"
@@ -197,16 +200,41 @@ export default function Login() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
 
     try {
-      const { error } =
+      const credentials = { email: email.trim(), password };
+      const { data, error } =
         mode === "login"
-          ? await supabase.auth.signInWithPassword({ email, password })
-          : await supabase.auth.signUp({ email, password });
+          ? await supabase.auth.signInWithPassword(credentials)
+          : await supabase.auth.signUp(credentials);
 
-      if (error) setError(error.message);
+      if (mode === "signup") {
+        const duplicate = error?.code === "email_exists" || error?.code === "user_already_exists";
+        // A masked signup response may contain no identities. It is not proof of an existing account.
+        const masked = !error && !data.session && data.user?.identities?.length === 0;
+        if (duplicate || masked) {
+          setPassword("");
+          setShowPassword(false);
+          setError(duplicate
+            ? "This email is already registered. Log in or reset your password."
+            : "This email may already be registered. Try logging in or resetting your password.");
+          return;
+        }
+      }
+
+      if (mode === "login" && error?.code === "email_not_confirmed") {
+        setPending({ email: credentials.email, sent: false });
+      } else if (error) {
+        setError(error.message);
+        return;
+      } else if (mode === "signup" && !data.session) {
+        setPending({ email: credentials.email, sent: true });
+      }
+      setPassword("");
+      setShowPassword(false);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -273,114 +301,127 @@ export default function Login() {
             ← &nbsp;Back to Home
           </Link>
 
-          <h2 style={{ ...styles.heading, marginTop: "26px" }}>
-            {mode === "login" ? "Welcome back." : "Join Green Habit."}
-          </h2>
+          {pending ? (
+            <SignupVerification
+              email={pending.email}
+              sent={pending.sent}
+              onBack={() => setPending(null)}
+            />
+          ) : (
+            <>
+              <h2 style={{ ...styles.heading, marginTop: "26px" }}>
+                {mode === "login" ? "Welcome back." : "Join Green Habit."}
+              </h2>
 
-          <p style={{ ...styles.description, marginBottom: "24px" }}>
-            {mode === "login"
-              ? "Log in to keep your knowledge growing."
-              : "Create an account and start growing your knowledge."}
-          </p>
-
-          <form onSubmit={handleSubmit} className="login-form">
-            <div>
-              <label htmlFor="email" style={styles.label}>
-                Email
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="jamie.lee@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={styles.input}
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" style={styles.label}>
-                Password
-              </label>
-
-              <div style={styles.passwordRow}>
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete={
-                    mode === "login" ? "current-password" : "new-password"
-                  }
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  style={styles.passwordInput}
-                  required
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={styles.textButton}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-            </div>
-
-            {mode === "login" && (
-              <div className="forgot-password">
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  style={styles.textButton}
-                >
-                  Forgot password?
-                </button>
-              </div>
-            )}
-
-            {error && (
-              <p role="alert" className="login-error">
-                {error}
+              <p style={{ ...styles.description, marginBottom: "24px" }}>
+                {mode === "login"
+                  ? "Log in to keep your knowledge growing."
+                  : "Create an account and start growing your knowledge."}
               </p>
-            )}
 
-            <button
-              type="submit"
-              className="register"
-              disabled={loading}
-              style={{
-                ...styles.primaryButton,
-                opacity: loading ? 0.7 : 1,
-              }}
-            >
-              {loading
-                ? "Please wait..."
-                : mode === "login"
-                  ? "Log in  →"
-                  : "Create account  →"}
-            </button>
-          </form>
+              <form onSubmit={handleSubmit} className="login-form">
+                <div>
+                  <label htmlFor="email" style={styles.label}>
+                    Email
+                  </label>
 
-          <p style={styles.footer}>
-            {mode === "login"
-              ? "New to Green Habit? "
-              : "Already have an account? "}
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="jamie.lee@email.com"
+                    value={email}
+                    onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                    style={styles.input}
+                    disabled={loading}
+                    required
+                  />
+                </div>
 
-            <button
-              type="button"
-              style={styles.textButton}
-              onClick={() => {
-                setMode(mode === "login" ? "signup" : "login");
-                setError(null);
-              }}
-            >
-              {mode === "login" ? "Register" : "Log in"}
-            </button>
-          </p>
+                <div>
+                  <label htmlFor="password" style={styles.label}>
+                    Password
+                  </label>
+
+                  <div style={styles.passwordRow}>
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={
+                        mode === "login" ? "current-password" : "new-password"
+                      }
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      style={styles.passwordInput}
+                      disabled={loading}
+                      required
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      style={styles.textButton}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </div>
+
+                {mode === "login" && (
+                  <div className="forgot-password">
+                    <button
+                      type="button"
+                      onClick={handleForgotPassword}
+                      style={styles.textButton}
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+
+                {error && (
+                  <p role="alert" className="login-error">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="register"
+                  disabled={loading}
+                  style={{
+                    ...styles.primaryButton,
+                    opacity: loading ? 0.7 : 1,
+                  }}
+                >
+                  {loading
+                    ? "Please wait..."
+                    : mode === "login"
+                      ? "Log in  →"
+                      : "Create account  →"}
+                </button>
+              </form>
+
+              <p style={styles.footer}>
+                {mode === "login"
+                  ? "New to Green Habit? "
+                  : "Already have an account? "}
+
+                <button
+                  type="button"
+                  style={styles.textButton}
+                  disabled={loading}
+                  onClick={() => {
+                    setMode(mode === "login" ? "signup" : "login");
+                    setError(null);
+                  }}
+                >
+                  {mode === "login" ? "Register" : "Log in"}
+                </button>
+              </p>
+            </>
+          )}
         </section>
       </main>
     </div>
