@@ -25,6 +25,7 @@ import StudentQuizEditor from './pages/StudentQuizEditor'
 import ResourceDetail from './pages/ResourceDetail'
 import StudentLearningMap from './pages/StudentLearningMap'
 import StudentLessonPage from './pages/student/StudentLessonPage'
+import Suggestions from './pages/Suggestions'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -39,6 +40,7 @@ import TopicManagement from './pages/admin/TopicManagement'
 import LearningTreeEditor from './pages/admin/LearningTreeEditor'
 import GreenActionManagement from './pages/admin/GreenActionManagement'
 import GreenActionEditor from './pages/admin/GreenActionEditor'
+import SuggestionManagement from './pages/admin/SuggestionManagement'
 
 // Temporary page until the real page is implemented.
 function StudentPlaceholder({ title }: { title: string }) {
@@ -115,10 +117,7 @@ export default function App() {
                 path="/leaderboard"
                 element={<StudentPlaceholder title="Leaderboard" />}
               />
-              <Route
-                path="/suggestions"
-                element={<StudentPlaceholder title="Suggestions" />}
-              />
+              <Route path="/suggestions" element={<Suggestions />} />
 
               {/* Student account */}
               <Route
@@ -184,6 +183,10 @@ export default function App() {
               <Route
                 path="/admin/green-actions/:id/edit"
                 element={<GreenActionEditor />}
+              />
+              <Route
+                path="/admin/suggestions"
+                element={<SuggestionManagement />}
               />
             </Route>
           </Route>
