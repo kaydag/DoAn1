@@ -177,7 +177,6 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
   const { session, role, loading: authLoading, recoveryActive } = useAuth();
   const location = useLocation();
 
-  const resetting = recovery === "reset";
   const [updated, setUpdated] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -189,15 +188,16 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
 
   const [pending, setPending] = useState<{ email: string; sent: boolean } | null>(null);
 
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">(
+  const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
     location.pathname === "/register" ? "signup" : "login"
   );
 
+  const resetting = recovery === "reset" || mode === "reset";
   const passwordsMatch = password.length > 0 && password === confirmPassword;
   const newPassword = resetting || mode === "signup";
   const requirements = newPassword ? passwordRequirements(password) : [];
 
-  if (!recovery && session && !authLoading) {
+  if (!resetting && mode !== "forgot" && session && !authLoading) {
     return <Navigate to={role === "admin" ? "/admin" : "/dashboard"} replace />;
   }
 
@@ -312,20 +312,29 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
           </Link>
 
           {mode === "forgot" ? (
-            <ForgotPassword email={email} onEmailChange={setEmail} onBack={resetting ? undefined : () => setMode("login")} />
+            <ForgotPassword
+              email={email}
+              onEmailChange={setEmail}
+              onBack={recovery ? undefined : () => setMode("login")}
+              onRecovered={() => {
+                clearPasswords();
+                setError(null);
+                setMode("reset");
+              }}
+            />
           ) : updated ? (
             <div className="recovery-panel">
               <h2>Password updated</h2>
               <p role="status">Your new password is ready to use.</p>
-              <Link to="/login">Continue</Link>
+              <Link to={role === "admin" ? "/admin" : "/dashboard"}>Continue</Link>
             </div>
           ) : resetting && !recoveryActive ? (
             <div className="recovery-panel">
               {authLoading ? <p role="status">Checking your reset link…</p> : (
                 <>
-                  <h2>Reset link unavailable</h2>
-                  <p role="alert">This link is invalid or has expired.</p>
-                  <button type="button" onClick={() => setMode("forgot")}>Request a new link</button>
+                  <h2>Password reset unavailable</h2>
+                  <p role="alert">Your password reset session is invalid or has expired.</p>
+                  <button type="button" onClick={() => setMode("forgot")}>Request a new code</button>
                 </>
               )}
             </div>

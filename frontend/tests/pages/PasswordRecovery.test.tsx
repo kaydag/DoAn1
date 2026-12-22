@@ -3,7 +3,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { beforeEach, expect, it, vi } from 'vitest'
 import Login from '../../src/pages/Login'
 
-const auth = vi.hoisted(() => ({ resetPasswordForEmail: vi.fn(), updateUser: vi.fn() }))
+const auth = vi.hoisted(() => ({ resetPasswordForEmail: vi.fn(), verifyOtp: vi.fn(), updateUser: vi.fn() }))
 const state = vi.hoisted(() => ({ session: null as object | null, recoveryActive: false, loading: false }))
 vi.mock('../../src/lib/supabase', () => ({ supabase: { auth } }))
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => state }))
@@ -30,11 +30,10 @@ it('opens recovery without credentials and only sends the request from the inlin
   expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
   expect(auth.resetPasswordForEmail).not.toHaveBeenCalled()
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.org' } })
-  fireEvent.click(screen.getByText('Send reset link'))
-  expect(await screen.findByRole('status')).toHaveTextContent('If an account exists')
-  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.org', {
-    redirectTo: window.location.origin + '/reset-password',
-  })
+  fireEvent.click(screen.getByText('Send reset code'))
+  expect(await screen.findByLabelText('Verification code')).toBeInTheDocument()
+  expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.org')
+  fireEvent.click(screen.getByText('Change email'))
   fireEvent.click(screen.getByText('Back to login'))
   expect(screen.getByLabelText('Password')).toBeInTheDocument()
   expect(screen.getByLabelText('Email')).toHaveValue('test@example.org')
@@ -45,7 +44,7 @@ it('shows a retry message for rate limits', async () => {
   show()
   fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }))
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.org' } })
-  fireEvent.click(screen.getByText('Send reset link'))
+  fireEvent.click(screen.getByText('Send reset code'))
   expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests')
 })
 
@@ -81,4 +80,34 @@ it('keeps the email and clears the password when switching in place', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Back to login' }))
   expect(screen.getByLabelText('Password')).toHaveValue('')
   expect(auth.resetPasswordForEmail).not.toHaveBeenCalled()
+})
+
+it('requires a recovery OTP before showing the password-only form', async () => {
+  auth.resetPasswordForEmail.mockResolvedValue({ error: null })
+  auth.verifyOtp.mockResolvedValueOnce({ error: { code: 'otp_expired' } })
+    .mockImplementationOnce(async () => {
+      state.session = { user: { id: 'user' } }
+      state.recoveryActive = true
+      return { data: { session: state.session }, error: null }
+    })
+  auth.updateUser.mockResolvedValue({ error: null })
+  show()
+  fireEvent.click(screen.getByText('Forgot password?'))
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.org' } })
+  fireEvent.click(screen.getByText('Send reset code'))
+  const code = await screen.findByLabelText('Verification code')
+  fireEvent.change(code, { target: { value: '000000' } })
+  fireEvent.click(screen.getByText('Verify code'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid or expired')
+  expect(screen.queryByLabelText('New password')).not.toBeInTheDocument()
+  fireEvent.change(code, { target: { value: '012345' } })
+  fireEvent.click(screen.getByText('Verify code'))
+  const field = await screen.findByLabelText('New password')
+  expect(auth.verifyOtp).toHaveBeenLastCalledWith({ email: 'test@example.org', type: 'recovery', token: '012345' })
+  expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+  fireEvent.change(field, { target: { value: 'Example!' } })
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'Example!' } })
+  fireEvent.click(screen.getByText('Update password'))
+  expect(await screen.findByText('Password updated')).toBeInTheDocument()
+  expect(auth.updateUser).toHaveBeenCalledWith({ password: 'Example!' })
 })
