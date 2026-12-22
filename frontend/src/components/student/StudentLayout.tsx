@@ -1,6 +1,9 @@
+import { FramedPhoto } from '../PhotoEditor'
 
+import { useProfileDetails } from '../useProfileDetails'
 import { useState } from 'react'
-import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
+import { isProfileComplete, profileNames } from '../../services/profileService'
+import { Navigate, NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import '../../styles/StudentLayout.css'
@@ -18,7 +21,13 @@ const navigationItems = [
 ]
 
 export default function StudentLayout() {
-  const { profile } = useAuth()
+  const { session } = useAuth()
+  return session ? <StudentWorkspace key={session.user.id} userId={session.user.id} /> : null
+}
+
+function StudentWorkspace({ userId }: { userId: string }) {
+  const { profile, role } = useAuth()
+  const personal = useProfileDetails(userId)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -26,16 +35,13 @@ export default function StudentLayout() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
-  const displayName = profile?.display_name?.trim() || 'Student'
+  const displayName = personal.details?.display_name.trim() || profile?.display_name?.trim() || 'Learner'
   const points = (profile?.total_points ?? 0).toLocaleString()
 
-  const initials =
-    displayName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join('') || 'S'
+  const { first, last } = profileNames(personal.details, displayName)
+  const initials = (last.charAt(0) + first.charAt(0)).toUpperCase() || 'S'
+
+  const avatarContent = personal.avatar ? <FramedPhoto kind="avatar" src={personal.avatar} crop={personal.details?.avatar_crop} alt="" /> : initials
 
   const currentPage =
     navigationItems.find((item) =>
@@ -62,6 +68,28 @@ export default function StudentLayout() {
 
     setShowLogoutConfirm(false)
     navigate('/login', { replace: true })
+  }
+
+  if (role !== 'admin' && (personal.status !== 'ready' || !isProfileComplete(personal.details))) {
+    if (personal.status === 'ready' && location.pathname !== '/profile') {
+      return <Navigate to="/profile" replace />
+    }
+    return (
+      <div className="profile-setup">
+        <header>
+          <strong>Green Habit</strong>
+          <button type="button" onClick={handleLogout} disabled={loggingOut}>Log out</button>
+        </header>
+        {logoutError && <p role="alert">{logoutError}</p>}
+        {personal.status === 'loading' ? <p role="status">Loading your profile…</p> :
+          personal.status === 'error' ? (
+            <section>
+              <p role="alert">We couldn’t load your profile. Please try again.</p>
+              <button type="button" onClick={personal.retry}>Try again</button>
+            </section>
+          ) : <Outlet context={{ ...personal, setup: true }} />}
+      </div>
+    )
   }
 
   return (
@@ -123,7 +151,7 @@ export default function StudentLayout() {
           </button>
 
           <Link to="/profile" className="student-user">
-            <span className="student-avatar">{initials}</span>
+            <span className="student-avatar">{avatarContent}</span>
             <div className="student-user-info">
               <strong>{displayName}</strong>
               <span>Green Habit learner</span>
@@ -149,14 +177,14 @@ export default function StudentLayout() {
               title="My Profile"
             >
               <span className="student-avatar student-top-avatar">
-                {initials}
+                {avatarContent}
               </span>
             </Link>
           </div>
         </header>
 
         <div className="student-page-content">
-          <Outlet />
+          <Outlet context={{ ...personal, displayName, firstName: first, avatarContent }} />
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
   getDashboardPageData,
@@ -10,6 +10,7 @@ import './Dashboard.css'
 
 export default function Dashboard() {
   const { profile } = useAuth()
+  const { displayName, firstName, avatarContent } = useOutletContext<{ displayName: string; firstName: string; avatarContent: ReactNode }>()
 
   const [dashboard, setDashboard] = useState<DashboardPageData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -73,7 +74,6 @@ export default function Dashboard() {
     )
   }
 
-  const displayName = profile?.display_name?.trim() || 'Student'
   const points = profile?.total_points ?? 0
 
   const progress = dashboard.totalLessons > 0
@@ -85,18 +85,23 @@ export default function Dashboard() {
       <div className="dashboard-main">
         <main className="dashboard-content">
           <section className="welcome-row">
-            <div>
-              <p className="handwritten-label">
-                YOUR LITTLE GREEN JOURNEY
-              </p>
+            <div className="welcome-identity">
+              <Link to="/profile" className="student-avatar welcome-avatar" aria-label={`View profile for ${displayName}`}>
+                {avatarContent}
+              </Link>
+              <div>
+                <p className="handwritten-label">
+                  YOUR LITTLE GREEN JOURNEY
+                </p>
 
-              <h1>
-                Hey, {displayName}! <span>☀</span>
-              </h1>
+                <h1>
+                  Hey, {firstName}! <span>☀</span>
+                </h1>
 
-              <p className="welcome-subtitle">
-                Ready to grow a little more today?
-              </p>
+                <p className="welcome-subtitle">
+                  Ready to grow a little more today?
+                </p>
+              </div>
             </div>
 
             <div className="streak-sticker">
