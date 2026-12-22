@@ -96,7 +96,7 @@ describe('lookupOff', () => {
 describe('offToProduct', () => {
   it('thiếu tên và bao bì → tên dự phòng, mảng rỗng, không lỗi', () => {
     const p = offToProduct(BARCODE, {})
-    expect(p.productName).toBe(`Sản phẩm ${BARCODE}`)
+    expect(p.productName).toBe(`Product ${BARCODE}`)
     expect(p.packagingMaterials).toEqual([])
     expect(p.certifications).toEqual([])
     expect(p.originCountry).toBeNull()

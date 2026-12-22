@@ -38,7 +38,7 @@ describe('computeGreenScore', () => {
 
   it('không có điểm nền → greenScore null kèm lý do', () => {
     expect(computeGreenScore(makeProduct(), null)).toEqual({
-      greenScore: null, insufficientDataReason: 'Chưa xác định được ngành hàng',
+      greenScore: null, insufficientDataReason: 'Product category unknown',
     })
   })
 

@@ -52,29 +52,29 @@ describe('ManualBarcodeInput', () => {
   it('mã sai checksum → thông báo A1, không gọi onSubmit', async () => {
     const onSubmit = vi.fn()
     render(<ManualBarcodeInput onSubmit={onSubmit} />)
-    await userEvent.type(screen.getByLabelText('Mã số barcode'), '4006381333932')
-    await userEvent.click(screen.getByRole('button', { name: 'Tra cứu' }))
-    expect(screen.getByText(/Mã barcode không hợp lệ/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Barcode number'), '4006381333932')
+    await userEvent.click(screen.getByRole('button', { name: 'Look up' }))
+    expect(screen.getByText(/Invalid barcode/)).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('mã có khoảng trắng và gạch nối → gửi mã đã chuẩn hóa', async () => {
     const onSubmit = vi.fn()
     render(<ManualBarcodeInput onSubmit={onSubmit} />)
-    await userEvent.type(screen.getByLabelText('Mã số barcode'), ' 4006 381-333931 ')
-    await userEvent.click(screen.getByRole('button', { name: 'Tra cứu' }))
+    await userEvent.type(screen.getByLabelText('Barcode number'), ' 4006 381-333931 ')
+    await userEvent.click(screen.getByRole('button', { name: 'Look up' }))
     expect(onSubmit).toHaveBeenCalledWith(VALID, 'barcode_manual')
   })
 
   it('disabled → nút bị khóa', () => {
     render(<ManualBarcodeInput onSubmit={vi.fn()} disabled />)
-    expect(screen.getByRole('button', { name: 'Tra cứu' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Look up' })).toBeDisabled()
   })
 })
 
 describe('BarcodeImageUpload', () => {
   const upload = async () =>
-    userEvent.upload(screen.getByLabelText('Chọn ảnh mã vạch'), new File(['x'], 'ma.jpg', { type: 'image/jpeg' }))
+    userEvent.upload(screen.getByLabelText('Choose a barcode image'), new File(['x'], 'ma.jpg', { type: 'image/jpeg' }))
 
   it('đọc được mã hợp lệ → onSubmit(code, "barcode_image")', async () => {
     const onSubmit = vi.fn()
@@ -87,7 +87,7 @@ describe('BarcodeImageUpload', () => {
     qr.scanFileResult = new Error('no code')
     render(<BarcodeImageUpload onSubmit={vi.fn()} />)
     await upload()
-    expect(await screen.findByText(/Không đọc được mã vạch trong ảnh/)).toBeInTheDocument()
+    expect(await screen.findByText(/Could not read the barcode in this image/)).toBeInTheDocument()
   })
 
   it('đọc được nhưng sai checksum → thông báo A1', async () => {
@@ -95,7 +95,7 @@ describe('BarcodeImageUpload', () => {
     const onSubmit = vi.fn()
     render(<BarcodeImageUpload onSubmit={onSubmit} />)
     await upload()
-    expect(await screen.findByText(/Mã barcode không hợp lệ/)).toBeInTheDocument()
+    expect(await screen.findByText(/Invalid barcode/)).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 })

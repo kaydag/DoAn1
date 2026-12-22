@@ -22,7 +22,7 @@ export function makeGreenScore(o: Partial<GreenScore> = {}): GreenScore {
     score: 62,
     grade: 'B',
     baseline: { value: 64, source: 'Agribalyse 3.2' },
-    adjustments: [{ key: 'packaging', value: -2, reason: 'Bao bì: thủy tinh', source: 'OFF fr_packaging_materials.csv' }],
+    adjustments: [{ key: 'packaging', value: -2, reason: 'Packaging: glass', source: 'OFF fr_packaging_materials.csv' }],
     confidence: 'medium',
     methodVersion: '1.0',
     ...o,

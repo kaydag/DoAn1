@@ -5,7 +5,7 @@ import {
   EPI_SOURCE,
   LABEL_BONUSES,
   LABELS_SOURCE,
-  MATERIAL_NAMES_VI,
+  MATERIAL_NAMES_EN,
   MAX_LABEL_BONUS,
   MIN_PACKAGING_ADJUSTMENT,
   PACKAGING_MATERIAL_SCORES,
@@ -32,7 +32,7 @@ export function computeAdjustments(p: Product): { adjustments: Adjustment[]; mis
     adjustments.push({
       key: 'labels',
       value: labelSum,
-      reason: `Nhãn/chứng nhận: ${labels.join(', ')}`,
+      reason: `Labels and certifications: ${labels.join(', ')}`,
       source: usesTeam ? `${LABELS_SOURCE}; ${TEAM_SOURCE}` : LABELS_SOURCE,
     })
   }
@@ -43,7 +43,7 @@ export function computeAdjustments(p: Product): { adjustments: Adjustment[]; mis
   else if (labelSum === 0) {
     const value = Math.round(epi / 10 - 5)
     if (value !== 0) {
-      adjustments.push({ key: 'epi', value, reason: `Chính sách môi trường của nước xuất xứ (${p.originCountry})`, source: EPI_SOURCE })
+      adjustments.push({ key: 'epi', value, reason: `Environmental policy in the country of origin (${p.originCountry})`, source: EPI_SOURCE })
     }
   }
 
@@ -57,22 +57,22 @@ export function computeAdjustments(p: Product): { adjustments: Adjustment[]; mis
       adjustments.push({
         key: 'packaging',
         value,
-        reason: `Bao bì: ${materials.map((m) => MATERIAL_NAMES_VI[m] ?? m.replace(/^en:/, '')).join(', ')}`,
-        source: `${PACKAGING_SOURCE}; lấy trung bình vật liệu là ${TEAM_SOURCE}`,
+        reason: `Packaging: ${materials.map((m) => MATERIAL_NAMES_EN[m] ?? m.replace(/^en:/, '')).join(', ')}`,
+        source: `${PACKAGING_SOURCE}; material scores averaged by ${TEAM_SOURCE}`,
       })
     }
   }
 
   // Dầu cọ không có chứng nhận RSPO
   if (p.containsPalmOil === true && p.palmOilRspo !== true) {
-    adjustments.push({ key: 'palm_oil', value: PALM_OIL_MALUS, reason: 'Chứa dầu cọ không có chứng nhận RSPO', source: PALM_OIL_SOURCE })
+    adjustments.push({ key: 'palm_oil', value: PALM_OIL_MALUS, reason: 'Contains palm oil without RSPO certification', source: PALM_OIL_SOURCE })
   }
 
   // Nhãn năng lượng
   if (p.energyLabelStars != null) {
     const value = ENERGY_LABEL_BONUS[p.energyLabelStars] ?? 0
     if (value !== 0) {
-      adjustments.push({ key: 'energy_label', value, reason: `Nhãn năng lượng ${p.energyLabelStars} sao`, source: TEAM_SOURCE })
+      adjustments.push({ key: 'energy_label', value, reason: `Energy rating: ${p.energyLabelStars} stars`, source: TEAM_SOURCE })
     }
   }
 

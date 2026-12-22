@@ -10,9 +10,9 @@ export default function PublicHeader() {
         <span aria-hidden="true">🌱</span> Green Habit
       </Link>
       {session ? (
-        <Link to="/dashboard" className="scan-header-link">Về Dashboard</Link>
+        <Link to="/dashboard" className="scan-header-link">Back to dashboard</Link>
       ) : (
-        <Link to="/login" className="scan-header-link">Đăng nhập</Link>
+        <Link to="/login" className="scan-header-link">Sign in</Link>
       )}
     </header>
   )

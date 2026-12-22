@@ -8,7 +8,7 @@ export const PACKAGING_SOURCE = `${OFF_SOURCE} external-data/environmental_score
 export const LABELS_SOURCE = `${OFF_SOURCE} lib/ProductOpener/EnvironmentalScore.pm (production_system_labels)`
 export const EPI_SOURCE = `${OFF_SOURCE} external-data/environmental_score/data/fr_countries.csv`
 export const PALM_OIL_SOURCE = `${OFF_SOURCE} lib/ProductOpener/EnvironmentalScore.pm (threatened_species)`
-export const TEAM_SOURCE = 'Lựa chọn của nhóm (v1.0)'
+export const TEAM_SOURCE = 'Green Habit team (v1.0)'
 
 // Điểm vật liệu bao bì (cột "Score" của fr_packaging_materials.csv). File OFF đặt tên theo tiếng Pháp
 // và ghép thêm hình dạng bao bì; ở v1.0 nhóm bỏ qua hình dạng và gán tag OFF → dòng vật liệu tương ứng
@@ -87,10 +87,10 @@ export const ENERGY_LABEL_BONUS: Record<number, number> = { 5: 10, 4: 5, 3: 0, 2
 export const PALM_OIL_MALUS = -10
 export const MIN_PACKAGING_ADJUSTMENT = -15
 
-// Tên hiển thị tiếng Việt cho lý do điều chỉnh
-export const MATERIAL_NAMES_VI: Record<string, string> = {
-  'en:steel': 'thép', 'en:aluminium': 'nhôm', 'en:glass': 'thủy tinh', 'en:tetra-pak': 'hộp giấy nhiều lớp',
-  'en:multilayer-composite': 'vật liệu nhiều lớp', 'en:cardboard': 'bìa carton', 'en:paper': 'giấy',
-  'en:corrugated-cardboard': 'carton sóng', 'en:wood': 'gỗ', 'en:cork': 'nút bần', 'en:wax': 'sáp',
-  'en:ceramic': 'gốm sứ', 'en:plastic': 'nhựa khác',
+// Tên hiển thị tiếng Anh cho lý do điều chỉnh
+export const MATERIAL_NAMES_EN: Record<string, string> = {
+  'en:steel': 'steel', 'en:aluminium': 'aluminum', 'en:glass': 'glass', 'en:tetra-pak': 'multilayer carton',
+  'en:multilayer-composite': 'multilayer composite', 'en:cardboard': 'cardboard', 'en:paper': 'paper',
+  'en:corrugated-cardboard': 'corrugated cardboard', 'en:wood': 'wood', 'en:cork': 'cork', 'en:wax': 'wax',
+  'en:ceramic': 'ceramic', 'en:plastic': 'other plastic',
 }

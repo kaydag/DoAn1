@@ -106,7 +106,7 @@ describe('scanBarcode', () => {
     products.findByBarcode.mockResolvedValue(makeProduct({ id: 'p1' }))
     const r = await service.scanBarcode({ barcode: VALID, method: 'barcode_manual', userId: 'u1' })
     expect(r.greenScore).toBeNull()
-    expect(r.insufficientDataReason).toBe('Chưa xác định được ngành hàng')
+    expect(r.insufficientDataReason).toBe('Product category unknown')
     expect(baselines.findByCode).not.toHaveBeenCalled()
     expect(scans.insert).toHaveBeenCalledWith(expect.objectContaining({ greenScore: null, greenGrade: null }))
   })

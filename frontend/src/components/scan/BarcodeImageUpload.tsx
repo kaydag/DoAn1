@@ -26,7 +26,7 @@ export default function BarcodeImageUpload({ onSubmit, disabled }: { onSubmit: O
       if (isValidEan(code)) onSubmit(code, 'barcode_image')
       else setError(SCAN_ERROR_MESSAGES.invalid)
     } catch {
-      setError('Không đọc được mã vạch trong ảnh. Hãy thử ảnh rõ hơn hoặc nhập mã số.')
+      setError('Could not read the barcode in this image. Try a clearer image or enter the number manually.')
     } finally {
       reader.clear()
       setReading(false)
@@ -36,7 +36,7 @@ export default function BarcodeImageUpload({ onSubmit, disabled }: { onSubmit: O
   return (
     <div className="scan-card">
       <label className="scan-field">
-        Chọn ảnh mã vạch
+        Choose a barcode image
         <input
           className="scan-input"
           type="file"
@@ -45,8 +45,8 @@ export default function BarcodeImageUpload({ onSubmit, disabled }: { onSubmit: O
           disabled={disabled || reading}
         />
       </label>
-      <p className="scan-muted">Chụp rõ, đủ sáng, mã vạch nằm ngang và chiếm phần lớn ảnh.</p>
-      {reading && <p className="scan-muted">Đang đọc mã vạch…</p>}
+      <p className="scan-muted">Use a clear, well-lit photo with the barcode horizontal and filling most of the frame.</p>
+      {reading && <p className="scan-muted">Reading barcode…</p>}
       {error && <p className="scan-input-error" role="alert">{error}</p>}
       <div id={READER_ID} hidden />
     </div>

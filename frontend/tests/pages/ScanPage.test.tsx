@@ -48,11 +48,11 @@ const renderPage = () =>
     </MemoryRouter>,
   )
 
-const openManual = () => userEvent.click(screen.getByRole('tab', { name: 'Nhập mã số' }))
+const openManual = () => userEvent.click(screen.getByRole('tab', { name: 'Enter number' }))
 const submitManual = async (code: string) => {
   await openManual()
-  await userEvent.type(screen.getByLabelText('Mã số barcode'), code)
-  await userEvent.click(screen.getByRole('button', { name: 'Tra cứu' }))
+  await userEvent.type(screen.getByLabelText('Barcode number'), code)
+  await userEvent.click(screen.getByRole('button', { name: 'Look up' }))
 }
 
 beforeEach(() => {
@@ -65,19 +65,19 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('header: khách → "Đăng nhập"; có session → "Về Dashboard"', () => {
+it('header: khách → "Sign in"; có session → "Back to dashboard"', () => {
   const { unmount } = renderPage()
-  expect(screen.getByRole('link', { name: 'Đăng nhập' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
   unmount()
   session = {}
   renderPage()
-  expect(screen.getByRole('link', { name: 'Về Dashboard' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Back to dashboard' })).toBeInTheDocument()
 })
 
-it('tab "Ảnh sản phẩm" bị vô hiệu hóa, có "Sắp ra mắt"', () => {
+it('tab "Product photo" bị vô hiệu hóa, có "Coming soon"', () => {
   renderPage()
-  expect(screen.getByRole('tab', { name: /Ảnh sản phẩm/ })).toBeDisabled()
-  expect(screen.getByText('Sắp ra mắt')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: /Product photo/ })).toBeDisabled()
+  expect(screen.getByText('Coming soon')).toBeInTheDocument()
 })
 
 it('nhập mã đúng → scanBarcode rồi chuyển tới trang kết quả kèm state', async () => {
@@ -94,7 +94,7 @@ it('đang gửi, camera đọc thêm lần nữa → chỉ gọi scanBarcode 1 l
   await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
   await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
   expect(scanBarcode).toHaveBeenCalledTimes(1)
-  expect(screen.getByText('Đang tra cứu sản phẩm…')).toBeInTheDocument()
+  expect(screen.getByText('Looking up product…')).toBeInTheDocument()
 })
 
 it('sau lỗi A2, camera vẫn quét tiếp được sản phẩm khác', async () => {
@@ -105,7 +105,7 @@ it('sau lỗi A2, camera vẫn quét tiếp được sản phẩm khác', async 
     .mockResolvedValueOnce(makeScanResult())
   renderPage()
   await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
-  expect(await screen.findByText('Chưa có dữ liệu đánh giá cho sản phẩm này.')).toBeInTheDocument()
+  expect(await screen.findByText('No rating data is available for this product yet.')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'giả lập decode' }))
   expect(scanBarcode).toHaveBeenCalledTimes(2)
   expect(await screen.findByTestId('where')).toHaveTextContent('/scan/products/p1')
@@ -117,45 +117,45 @@ it('ApiError PRODUCT_NOT_FOUND → panel A2', async () => {
   })
   renderPage()
   await submitManual('4006381333931')
-  expect(await screen.findByText('Chưa có dữ liệu đánh giá cho sản phẩm này.')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Đăng nhập để gửi yêu cầu bổ sung' })).toBeInTheDocument()
+  expect(await screen.findByText('No rating data is available for this product yet.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Sign in to request product information' })).toBeInTheDocument()
 })
 
-it('mất mạng (TypeError) → "Không kết nối được máy chủ…", Thử lại gửi lại', async () => {
+it('mất mạng (TypeError) → "Không kết nối được máy chủ…", Try again gửi lại', async () => {
   scanBarcode.mockImplementationOnce(async () => {
     throw new TypeError('fetch failed')
   }).mockResolvedValueOnce(makeScanResult())
   renderPage()
   await submitManual('4006381333931')
-  expect(await screen.findByText('Không kết nối được máy chủ. Vui lòng thử lại.')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByText('Could not connect to the server. Please try again.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(scanBarcode).toHaveBeenCalledTimes(2)
   expect(scanBarcode).toHaveBeenLastCalledWith('4006381333931', 'barcode_manual')
 })
 
-it('camera không khả dụng → ẩn tab Camera, chọn "Tải ảnh mã", hiện ghi chú E2', async () => {
+it('camera không khả dụng → ẩn tab Camera, chọn "Upload image", hiện ghi chú E2', async () => {
   renderPage()
   await userEvent.click(screen.getByRole('button', { name: 'giả lập không có camera' }))
   expect(screen.queryByRole('tab', { name: 'Camera' })).not.toBeInTheDocument()
-  expect(screen.getByRole('tab', { name: 'Tải ảnh mã' })).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByText(/Không truy cập được camera/)).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Upload image' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByText(/Camera unavailable/)).toBeInTheDocument()
 })
 
-it('backend chưa trả lời sau 3 giây → "Đang khởi động máy chủ…"', () => {
+it('backend chưa trả lời sau 3 giây → "Starting the server…"', () => {
   vi.useFakeTimers()
   wakeBackend.mockReturnValue(new Promise(() => {}))
   renderPage()
-  expect(screen.queryByText(/Đang khởi động máy chủ/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Starting the server/)).not.toBeInTheDocument()
   act(() => {
     vi.advanceTimersByTime(3000)
   })
-  expect(screen.getByText('Đang khởi động máy chủ, vui lòng đợi…')).toBeInTheDocument()
+  expect(screen.getByText('Starting the server, please wait…')).toBeInTheDocument()
 })
 
 it('/scanner chuyển hướng tới /scan', async () => {
   window.history.pushState({}, '', '/scanner')
   const { default: App } = await import('../../src/App')
   render(<App />)
-  expect(await screen.findByRole('heading', { name: 'Quét & đánh giá sản phẩm' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Product scanner' })).toBeInTheDocument()
   expect(window.location.pathname).toBe('/scan')
 })

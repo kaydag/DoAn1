@@ -35,7 +35,7 @@ it('có state → không gọi getProduct, hiện tên, hạng, độ tin cậy'
   expect(getProduct).not.toHaveBeenCalled()
   expect(screen.getByRole('heading', { name: 'Sữa tươi' })).toBeInTheDocument()
   expect(screen.getByTestId('grade')).toHaveTextContent('B')
-  expect(screen.getByText('Độ tin cậy: Trung bình')).toBeInTheDocument()
+  expect(screen.getByText('Confidence: Medium')).toBeInTheDocument()
 })
 
 it('màu hạng theo gradeColor', () => {
@@ -43,41 +43,41 @@ it('màu hạng theo gradeColor', () => {
   expect(screen.getByTestId('grade')).toHaveStyle({ backgroundColor: '#8DBE3F' })
 })
 
-it('điều chỉnh hiện dấu và lý do; bấm "Nguồn" mới hiện nguồn', async () => {
+it('điều chỉnh hiện dấu và lý do; bấm "Source" mới hiện nguồn', async () => {
   renderPage(makeScanResult())
   expect(screen.getByText('−2')).toBeInTheDocument()
-  expect(screen.getByText('Bao bì: thủy tinh')).toBeInTheDocument()
+  expect(screen.getByText('Packaging: glass')).toBeInTheDocument()
   expect(screen.queryByText('OFF fr_packaging_materials.csv')).not.toBeInTheDocument()
-  await userEvent.click(screen.getAllByRole('button', { name: 'Nguồn' })[1])
+  await userEvent.click(screen.getAllByRole('button', { name: 'Source' })[1])
   expect(screen.getByText('OFF fr_packaging_materials.csv')).toBeInTheDocument()
 })
 
-it('không có điều chỉnh → "Không có điều chỉnh"', () => {
+it('không có điều chỉnh → "No adjustments"', () => {
   renderPage(makeScanResult({ greenScore: makeGreenScore({ adjustments: [] }) }))
-  expect(screen.getByText('Không có điều chỉnh')).toBeInTheDocument()
+  expect(screen.getByText('No adjustments')).toBeInTheDocument()
 })
 
-it('greenScore null → "Chưa đủ dữ liệu để đánh giá" + lý do', () => {
-  renderPage(makeScanResult({ greenScore: null, insufficientDataReason: 'Chưa xác định được ngành hàng' }))
-  expect(screen.getByText('Chưa đủ dữ liệu để đánh giá')).toBeInTheDocument()
-  expect(screen.getByText('Chưa xác định được ngành hàng')).toBeInTheDocument()
+it('greenScore null → "Not enough data to calculate a score" + lý do', () => {
+  renderPage(makeScanResult({ greenScore: null, insufficientDataReason: 'Product category unknown' }))
+  expect(screen.getByText('Not enough data to calculate a score')).toBeInTheDocument()
+  expect(screen.getByText('Product category unknown')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Sữa tươi' })).toBeInTheDocument()
 })
 
-it('verified false → nhãn "Dữ liệu chưa kiểm chứng"', () => {
+it('verified false → nhãn "Unverified data"', () => {
   renderPage(makeScanResult({ product: makeScanProduct({ verified: false }) }))
-  expect(screen.getByText('Dữ liệu chưa kiểm chứng')).toBeInTheDocument()
+  expect(screen.getByText('Unverified data')).toBeInTheDocument()
 })
 
-it('saved true → "✓ Đã lưu vào lịch sử quét"', () => {
+it('saved true → "✓ Saved to scan history"', () => {
   session = {}
   renderPage(makeScanResult({ saved: true }))
-  expect(screen.getByText('✓ Đã lưu vào lịch sử quét')).toBeInTheDocument()
+  expect(screen.getByText('✓ Saved to scan history')).toBeInTheDocument()
 })
 
-it('saved false + khách → link "Đăng nhập để lưu lịch sử quét"', () => {
+it('saved false + khách → link "Sign in to save your scan history"', () => {
   renderPage(makeScanResult({ saved: false }))
-  expect(screen.getByRole('link', { name: 'Đăng nhập để lưu lịch sử quét' })).toHaveAttribute('href', '/login')
+  expect(screen.getByRole('link', { name: 'Sign in to save your scan history' })).toHaveAttribute('href', '/login')
 })
 
 it('không có state → gọi getProduct(id), không hiện dòng lưu lịch sử', async () => {
@@ -85,22 +85,22 @@ it('không có state → gọi getProduct(id), không hiện dòng lưu lịch s
   renderPage()
   expect(await screen.findByRole('heading', { name: 'Sữa tươi' })).toBeInTheDocument()
   expect(getProduct).toHaveBeenCalledWith('p1')
-  expect(screen.queryByText(/lịch sử quét/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/scan history/)).not.toBeInTheDocument()
 })
 
-it('getProduct 404 → "Không tìm thấy sản phẩm" + link /scan', async () => {
+it('getProduct 404 → "Product not found" + link /scan', async () => {
   getProduct.mockRejectedValue(new ApiError(404, 'PRODUCT_NOT_FOUND', 'x'))
   renderPage()
-  expect(await screen.findByText('Không tìm thấy sản phẩm')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Quét sản phẩm khác' })).toHaveAttribute('href', '/scan')
+  expect(await screen.findByText('Product not found')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Scan another product' })).toHaveAttribute('href', '/scan')
 })
 
-it('getProduct lỗi khác → thông báo chung + Thử lại', async () => {
+it('getProduct lỗi khác → thông báo chung + Try again', async () => {
   getProduct.mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce({
     product: makeScanProduct(), greenScore: null, insufficientDataReason: null,
   })
   renderPage()
-  await userEvent.click(await screen.findByRole('button', { name: 'Thử lại' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('heading', { name: 'Sữa tươi' })).toBeInTheDocument()
 })
 

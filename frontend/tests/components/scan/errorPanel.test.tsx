@@ -32,27 +32,27 @@ describe('ScanErrorPanel', () => {
     expect(screen.getByText(SCAN_ERROR_MESSAGES[kind])).toBeInTheDocument()
   })
 
-  it('invalid → nút Quét lại và Nhập mã số', async () => {
+  it('invalid → nút Scan again và Enter number', async () => {
     const onRetry = vi.fn()
     const onManual = vi.fn()
     panel({ kind: 'invalid', onRetry, onManual })
-    await userEvent.click(screen.getByRole('button', { name: 'Quét lại' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Nhập mã số' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Scan again' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Enter number' }))
     expect(onRetry).toHaveBeenCalled()
     expect(onManual).toHaveBeenCalled()
   })
 
-  it.each(['unavailable', 'network'] as const)('%s → nút Thử lại', async (kind) => {
+  it.each(['unavailable', 'network'] as const)('%s → nút Try again', async (kind) => {
     const onRetry = vi.fn()
     panel({ kind, onRetry })
-    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalled()
   })
 
   it('not_found + khách → link đăng nhập', () => {
     panel({ kind: 'not_found' })
     expect(screen.getByText(SCAN_ERROR_MESSAGES.not_found)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Đăng nhập để gửi yêu cầu bổ sung' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Sign in to request product information' })).toHaveAttribute('href', '/login')
   })
 
   it('not_found + đăng nhập → form với barcode chỉ đọc', () => {
@@ -67,29 +67,29 @@ describe('ProductRequestForm', () => {
   it('gửi thành công → cảm ơn, gửi đúng dữ liệu', async () => {
     createProductRequest.mockResolvedValue(undefined)
     render(<ProductRequestForm barcode={BARCODE} />)
-    await userEvent.type(screen.getByLabelText('Tên sản phẩm (không bắt buộc)'), 'Nước suối')
-    await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
-    expect(await screen.findByText('Đã gửi yêu cầu. Cảm ơn bạn!')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Product name (optional)'), 'Nước suối')
+    await userEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    expect(await screen.findByText('Request sent. Thank you!')).toBeInTheDocument()
     expect(createProductRequest).toHaveBeenCalledWith({ barcode: BARCODE, productName: 'Nước suối', note: undefined })
   })
 
-  it('409 → "Bạn đã gửi yêu cầu cho sản phẩm này rồi."', async () => {
+  it('409 → "You already submitted a request for this product."', async () => {
     createProductRequest.mockImplementation(async () => { throw new ApiError(409, 'DUPLICATE_REQUEST', 'x') })
     render(<ProductRequestForm barcode={BARCODE} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
-    expect(await screen.findByText('Bạn đã gửi yêu cầu cho sản phẩm này rồi.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    expect(await screen.findByText('You already submitted a request for this product.')).toBeInTheDocument()
   })
 
   it('lỗi khác → thông báo chung', async () => {
     createProductRequest.mockImplementation(async () => { throw new TypeError('fetch failed') })
     render(<ProductRequestForm barcode={BARCODE} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }))
-    expect(await screen.findByText('Không gửi được yêu cầu. Vui lòng thử lại.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    expect(await screen.findByText('Could not send your request. Please try again.')).toBeInTheDocument()
   })
 
   it('giới hạn độ dài 200 / 1000', () => {
     render(<ProductRequestForm barcode={BARCODE} />)
-    expect(screen.getByLabelText('Tên sản phẩm (không bắt buộc)')).toHaveAttribute('maxlength', '200')
-    expect(screen.getByLabelText('Ghi chú (không bắt buộc)')).toHaveAttribute('maxlength', '1000')
+    expect(screen.getByLabelText('Product name (optional)')).toHaveAttribute('maxlength', '200')
+    expect(screen.getByLabelText('Notes (optional)')).toHaveAttribute('maxlength', '1000')
   })
 })

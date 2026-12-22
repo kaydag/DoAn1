@@ -22,12 +22,12 @@ export default function ManualBarcodeInput({ onSubmit, disabled }: { onSubmit: O
   return (
     <form className="scan-card" onSubmit={handleSubmit} noValidate>
       <label className="scan-field">
-        Mã số barcode
+        Barcode number
         <input
           className="scan-input"
           inputMode="numeric"
           autoComplete="off"
-          placeholder="Vd: 8934673123456"
+          placeholder="e.g. 8934673123456"
           maxLength={32}
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -35,7 +35,7 @@ export default function ManualBarcodeInput({ onSubmit, disabled }: { onSubmit: O
         />
       </label>
       {error && <p className="scan-input-error" role="alert">{error}</p>}
-      <button type="submit" className="scan-button" disabled={disabled}>Tra cứu</button>
+      <button type="submit" className="scan-button" disabled={disabled}>Look up</button>
     </form>
   )
 }

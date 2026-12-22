@@ -42,7 +42,7 @@ export default function CameraScanner({ onSubmit, onUnavailable, paused }: Props
       try {
         const cameras = await Html5Qrcode.getCameras()
         if (cancelled) return
-        if (cameras.length === 0) throw new Error('Không có camera')
+        if (cameras.length === 0) throw new Error('No camera found')
         await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 160 } }, onDecode, () => {})
         started = true
         // Rời trang trong lúc đang khởi động camera → dừng ngay
@@ -62,7 +62,7 @@ export default function CameraScanner({ onSubmit, onUnavailable, paused }: Props
   return (
     <div className="scan-card">
       <div id={READER_ID} className="scan-camera" />
-      <p className="scan-muted">Đưa mã vạch vào giữa khung hình và giữ yên trong giây lát.</p>
+      <p className="scan-muted">Center the barcode in the frame and hold it steady.</p>
     </div>
   )
 }

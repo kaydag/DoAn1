@@ -18,14 +18,14 @@ export default function ScanErrorPanel({ kind, barcode, isLoggedIn, onRetry, onM
 
       {kind === 'invalid' && (
         <div className="scan-actions">
-          <button type="button" className="scan-button" onClick={onRetry}>Quét lại</button>
-          <button type="button" className="scan-button scan-button-secondary" onClick={onManual}>Nhập mã số</button>
+          <button type="button" className="scan-button" onClick={onRetry}>Scan again</button>
+          <button type="button" className="scan-button scan-button-secondary" onClick={onManual}>Enter number</button>
         </div>
       )}
 
       {(kind === 'unavailable' || kind === 'network') && (
         <div className="scan-actions">
-          <button type="button" className="scan-button" onClick={onRetry}>Thử lại</button>
+          <button type="button" className="scan-button" onClick={onRetry}>Try again</button>
         </div>
       )}
 
@@ -33,7 +33,7 @@ export default function ScanErrorPanel({ kind, barcode, isLoggedIn, onRetry, onM
         (isLoggedIn && barcode ? (
           <ProductRequestForm barcode={barcode} />
         ) : (
-          <Link to="/login" className="scan-button scan-button-secondary">Đăng nhập để gửi yêu cầu bổ sung</Link>
+          <Link to="/login" className="scan-button scan-button-secondary">Sign in to request product information</Link>
         ))}
     </section>
   )

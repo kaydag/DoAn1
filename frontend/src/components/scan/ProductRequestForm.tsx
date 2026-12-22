@@ -25,18 +25,18 @@ export default function ProductRequestForm({ barcode }: { barcode: string }) {
     }
   }
 
-  if (status === 'sent') return <p className="scan-notice">Đã gửi yêu cầu. Cảm ơn bạn!</p>
-  if (status === 'duplicate') return <p className="scan-notice">Bạn đã gửi yêu cầu cho sản phẩm này rồi.</p>
+  if (status === 'sent') return <p className="scan-notice">Request sent. Thank you!</p>
+  if (status === 'duplicate') return <p className="scan-notice">You already submitted a request for this product.</p>
 
   return (
     <form className="scan-request" onSubmit={handleSubmit}>
-      <p className="scan-strong">Gửi yêu cầu bổ sung thông tin</p>
+      <p className="scan-strong">Request product information</p>
       <label className="scan-field">
         Barcode
         <input className="scan-input" value={barcode} readOnly />
       </label>
       <label className="scan-field">
-        Tên sản phẩm (không bắt buộc)
+        Product name (optional)
         <input
           className="scan-input"
           maxLength={200}
@@ -45,11 +45,11 @@ export default function ProductRequestForm({ barcode }: { barcode: string }) {
         />
       </label>
       <label className="scan-field">
-        Ghi chú (không bắt buộc)
+        Notes (optional)
         <textarea className="scan-input" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      {status === 'error' && <p className="scan-input-error" role="alert">Không gửi được yêu cầu. Vui lòng thử lại.</p>}
-      <button type="submit" className="scan-button" disabled={status === 'sending'}>Gửi yêu cầu</button>
+      {status === 'error' && <p className="scan-input-error" role="alert">Could not send your request. Please try again.</p>}
+      <button type="submit" className="scan-button" disabled={status === 'sending'}>Send request</button>
     </form>
   )
 }

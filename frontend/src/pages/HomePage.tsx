@@ -77,7 +77,7 @@ export default function HomePage() {
                 )
               )}
               <a href="/scan" style={styles.secondaryButton} className="secondary-button">
-                Quét sản phẩm
+                Scan a product
               </a>
             </div>
 

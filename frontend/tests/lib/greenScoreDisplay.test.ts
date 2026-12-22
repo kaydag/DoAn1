@@ -15,9 +15,9 @@ describe('gradeColor', () => {
 })
 
 it('confidenceLabel', () => {
-  expect(confidenceLabel('high')).toBe('Cao')
-  expect(confidenceLabel('medium')).toBe('Trung bình')
-  expect(confidenceLabel('low')).toBe('Thấp')
+  expect(confidenceLabel('high')).toBe('High')
+  expect(confidenceLabel('medium')).toBe('Medium')
+  expect(confidenceLabel('low')).toBe('Low')
 })
 
 it('clampScore kẹp về 0–100', () => {
@@ -35,10 +35,10 @@ describe('scanErrorKind', () => {
 
 it('thông báo lỗi đúng spec mục 5', () => {
   expect(SCAN_ERROR_MESSAGES).toEqual({
-    invalid: 'Mã barcode không hợp lệ hoặc không đọc được. Vui lòng quét lại hoặc nhập mã số.',
-    not_found: 'Chưa có dữ liệu đánh giá cho sản phẩm này.',
-    unavailable: 'Tạm thời không tra cứu được dữ liệu sản phẩm.',
-    rate_limited: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.',
-    network: 'Không kết nối được máy chủ. Vui lòng thử lại.',
+    invalid: 'Invalid barcode or unreadable image. Scan again or enter the number manually.',
+    not_found: 'No rating data is available for this product yet.',
+    unavailable: 'Product lookup is temporarily unavailable.',
+    rate_limited: 'Too many requests. Please try again in a few minutes.',
+    network: 'Could not connect to the server. Please try again.',
   })
 })

@@ -17,7 +17,7 @@ export function gradeColor(grade: Grade): string {
   return GRADE_COLORS[grade]
 }
 
-const CONFIDENCE_LABELS: Record<Confidence, string> = { high: 'Cao', medium: 'Trung bình', low: 'Thấp' }
+const CONFIDENCE_LABELS: Record<Confidence, string> = { high: 'High', medium: 'Medium', low: 'Low' }
 
 export function confidenceLabel(confidence: Confidence): string {
   return CONFIDENCE_LABELS[confidence]
@@ -42,9 +42,9 @@ export function scanErrorKind(code: string | undefined): ScanErrorKind {
 }
 
 export const SCAN_ERROR_MESSAGES: Record<ScanErrorKind, string> = {
-  invalid: 'Mã barcode không hợp lệ hoặc không đọc được. Vui lòng quét lại hoặc nhập mã số.',
-  not_found: 'Chưa có dữ liệu đánh giá cho sản phẩm này.',
-  unavailable: 'Tạm thời không tra cứu được dữ liệu sản phẩm.',
-  rate_limited: 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.',
-  network: 'Không kết nối được máy chủ. Vui lòng thử lại.',
+  invalid: 'Invalid barcode or unreadable image. Scan again or enter the number manually.',
+  not_found: 'No rating data is available for this product yet.',
+  unavailable: 'Product lookup is temporarily unavailable.',
+  rate_limited: 'Too many requests. Please try again in a few minutes.',
+  network: 'Could not connect to the server. Please try again.',
 }

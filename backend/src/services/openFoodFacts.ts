@@ -43,7 +43,7 @@ export function offToProduct(barcode: string, off: Json): NewProduct {
 
   return {
     barcode,
-    productName: str(off.product_name) ?? str(off.product_name_vi) ?? str(off.product_name_en) ?? `Sản phẩm ${barcode}`,
+    productName: str(off.product_name) ?? str(off.product_name_vi) ?? str(off.product_name_en) ?? `Product ${barcode}`,
     brand: str(off.brands)?.split(',')[0].trim() ?? null,
     size: str(off.quantity),
     imageUrl: str(off.image_front_url),
@@ -71,10 +71,10 @@ export function offBaseline(off: Json): CategoryBaseline | null {
   return {
     code: `agb:${code}`,
     kind: Number(agb?.is_beverage) === 1 ? 'beverage' : 'food',
-    name: `Agribalyse ${code} (tự thêm từ Open Food Facts)`,
+    name: `Agribalyse ${code} (automatically added from Open Food Facts)`,
     efSingleScore: ef,
     baselineScore: null,
-    source: 'Agribalyse qua Open Food Facts ecoscore_data.agribalyse',
+    source: 'Agribalyse via Open Food Facts ecoscore_data.agribalyse',
   }
 }
 

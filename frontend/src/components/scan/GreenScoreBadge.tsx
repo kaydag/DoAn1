@@ -16,7 +16,7 @@ export default function GreenScoreBadge({ greenScore }: { greenScore: GreenScore
         data-testid="score-ring"
         data-percent={percent}
         role="img"
-        aria-label={`Chỉ số xanh ${Math.round(greenScore.score)}, hạng ${greenScore.grade}`}
+        aria-label={`Green Score ${Math.round(greenScore.score)}, grade ${greenScore.grade}`}
       >
         <circle cx="60" cy="60" r={RADIUS} className="scan-score-track" />
         <circle
@@ -36,7 +36,7 @@ export default function GreenScoreBadge({ greenScore }: { greenScore: GreenScore
         <span className="scan-grade" data-testid="grade" style={{ backgroundColor: color }}>
           {greenScore.grade}
         </span>
-        <span className="scan-confidence">Độ tin cậy: {confidenceLabel(greenScore.confidence)}</span>
+        <span className="scan-confidence">Confidence: {confidenceLabel(greenScore.confidence)}</span>
       </div>
     </div>
   )

@@ -42,7 +42,7 @@ describe('epi', () => {
 })
 
 describe('packaging', () => {
-  it('thủy tinh → round(81/10 − 10) = −2', () => {
+  it('glass → round(81/10 − 10) = −2', () => {
     expect(PACKAGING_MATERIAL_SCORES['en:glass']).toBe(81)
     expect(valueOf(makeProduct({ packagingMaterials: ['en:glass'] }), 'packaging')).toBe(-2)
   })

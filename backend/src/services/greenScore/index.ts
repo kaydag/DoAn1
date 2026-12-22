@@ -26,7 +26,7 @@ export function computeGreenScore(p: Product, baseline: CategoryBaseline | null)
   }
 
   const base = baseline ? baselineFor(baseline) : null
-  if (!base) return { greenScore: null, insufficientDataReason: 'Chưa xác định được ngành hàng' }
+  if (!base) return { greenScore: null, insufficientDataReason: 'Product category unknown' }
 
   const { adjustments, missing } = computeAdjustments(p)
   const total = Math.min(MAX_TOTAL_ADJUSTMENT, adjustments.reduce((s, a) => s + a.value, 0))

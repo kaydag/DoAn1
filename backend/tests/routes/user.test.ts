@@ -28,7 +28,7 @@ const app = createApp()
 const view = {
   product: { ...makeProduct(), rawData: { secret: 1 } },
   greenScore: null,
-  insufficientDataReason: 'Chưa xác định được ngành hàng',
+  insufficientDataReason: 'Product category unknown',
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -38,7 +38,7 @@ describe('POST /api/scan/barcode', () => {
     scanBarcode.mockResolvedValue({ ...view, saved: false })
     const res = await request(app).post('/api/scan/barcode').send({ barcode: '4006381333931', method: 'barcode_manual' })
     expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({ greenScore: null, insufficientDataReason: 'Chưa xác định được ngành hàng', saved: false })
+    expect(res.body).toMatchObject({ greenScore: null, insufficientDataReason: 'Product category unknown', saved: false })
     expect(res.body.product.productName).toBe('Sản phẩm thử')
     expect(scanBarcode).toHaveBeenCalledWith({ barcode: '4006381333931', method: 'barcode_manual', userId: undefined })
   })
