@@ -1,0 +1,17 @@
+-- Sản phẩm seed để demo (spec mục 9). Chạy sau category_baselines.sql.
+--
+-- QUY TẮC: barcode và thông tin phải được nhóm kiểm tra trên BAO BÌ THẬT. Không bịa barcode.
+-- * packaging_materials, certifications: dùng tag của Open Food Facts (vd 'en:glass', 'en:organic');
+--   nhãn loại I không có trong OFF: 'vn:nhan-sinh-thai-viet-nam', 'sg:singapore-green-label', 'th:thai-green-label'.
+-- * origin_country: ISO alpha-2 viết hoa (vd 'VN').
+-- * baseline_code: phải tồn tại trong category_baselines.
+
+-- Mẫu (bỏ comment và điền dữ liệu thật):
+-- insert into products (
+--   barcode, product_name, brand, size, baseline_code, origin_country,
+--   packaging_materials, certifications, energy_label_stars, contains_palm_oil, palm_oil_rspo,
+--   data_source, verified
+-- ) values
+--   ('<barcode thật>', '<tên>', '<thương hiệu>', '<dung tích>', '<baseline_code>', 'VN',
+--    '{en:glass}', '{}', null, false, null, 'manual', true)
+-- on conflict (barcode) do nothing;
