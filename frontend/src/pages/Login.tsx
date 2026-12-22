@@ -211,6 +211,20 @@ export default function Login() {
           ? await supabase.auth.signInWithPassword(credentials)
           : await supabase.auth.signUp(credentials);
 
+      if (mode === "signup") {
+        const duplicate = error?.code === "email_exists" || error?.code === "user_already_exists";
+        // A masked signup response may contain no identities. It is not proof of an existing account.
+        const masked = !error && !data.session && data.user?.identities?.length === 0;
+        if (duplicate || masked) {
+          setPassword("");
+          setShowPassword(false);
+          setError(duplicate
+            ? "This email is already registered. Log in or reset your password."
+            : "This email may already be registered. Try logging in or resetting your password.");
+          return;
+        }
+      }
+
       if (mode === "login" && error?.code === "email_not_confirmed") {
         setPending({ email: credentials.email, sent: false });
       } else if (error) {
@@ -317,7 +331,7 @@ export default function Login() {
                     autoComplete="email"
                     placeholder="jamie.lee@email.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); setError(null); }}
                     style={styles.input}
                     disabled={loading}
                     required
@@ -341,7 +355,7 @@ export default function Login() {
                       onChange={(e) => setPassword(e.target.value)}
                       style={styles.passwordInput}
                       disabled={loading}
-                    required
+                      required
                     />
 
                     <button

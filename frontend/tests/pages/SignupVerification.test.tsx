@@ -73,3 +73,23 @@ it('keeps confirmed accounts on password login', async () => {
   expect(auth.signInWithPassword).toHaveBeenCalledWith({ email, password: 'example-password' })
   expect(screen.queryByText('Verify account')).not.toBeInTheDocument()
 })
+
+it.each(['email_exists', 'user_already_exists'])('keeps duplicate signups out of OTP for %s', async (code) => {
+  auth.signUp.mockResolvedValue({ data: { user: null, session: null }, error: { code } })
+  start()
+  expect(await screen.findByRole('alert')).toHaveTextContent('This email is already registered')
+  expect(screen.queryByText('Verify account')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  expect(screen.getByLabelText('Email')).toHaveValue(email)
+  expect(screen.getByLabelText('Password')).toHaveValue('')
+  expect(screen.getByText('Forgot password?')).toBeInTheDocument()
+})
+
+it('does not claim that a confirmation was sent for an empty identity list', async () => {
+  auth.signUp.mockResolvedValue({ data: { user: { identities: [] }, session: null }, error: null })
+  start()
+  expect(await screen.findByRole('alert')).toHaveTextContent('may already be registered')
+  expect(screen.queryByText('Verify account')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'another@example.org' } })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
