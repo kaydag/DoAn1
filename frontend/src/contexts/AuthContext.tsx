@@ -14,6 +14,7 @@ import {
 } from '../services/studentService'
 
 type AuthState = {
+  recoveryActive: boolean
   session: Session | null
   profile: StudentProfile | null
   role: string | null
@@ -21,6 +22,7 @@ type AuthState = {
 }
 
 const AuthContext = createContext<AuthState>({
+  recoveryActive: false,
   session: null,
   profile: null,
   role: null,
@@ -28,6 +30,7 @@ const AuthContext = createContext<AuthState>({
 })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -91,9 +94,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void initializeAuth()
 
     const { data } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
+      (event, newSession) => {
         if (!active) return
 
+        if (event === 'PASSWORD_RECOVERY') setRecoveryUser(newSession?.user.id ?? null)
+        else if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') setRecoveryUser(null)
         setSession(newSession)
         setLoading(true)
 
@@ -116,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
+        recoveryActive: !!session && session.user.id === recoveryUser,
         session,
         profile,
         role: profile?.role ?? null,

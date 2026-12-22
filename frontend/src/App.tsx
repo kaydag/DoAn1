@@ -58,6 +58,7 @@ export default function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<Login key="reset" recovery="reset" />} />
           <Route path="/register" element={<Login />} />
           <Route path="/" element={<HomePage />} />
           <Route path="/scan" element={<ScanPage />} />
