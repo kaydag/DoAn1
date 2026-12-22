@@ -39,6 +39,8 @@ import ResourceEditor from './pages/admin/ResourceEditor'
 import ResourceContentEditor from './pages/admin/ResourceContentEditor'
 import TopicManagement from './pages/admin/TopicManagement'
 import LearningTreeEditor from './pages/admin/LearningTreeEditor'
+import GreenActionManagement from './pages/admin/GreenActionManagement'
+import GreenActionEditor from './pages/admin/GreenActionEditor'
 
 // Temporary page until the real page is implemented.
 function StudentPlaceholder({ title }: { title: string }) {
@@ -173,6 +175,18 @@ export default function App() {
               <Route
                 path="/admin/learning/topics/:topicId/tree"
                 element={<LearningTreeEditor />}
+              />
+              <Route
+                path="/admin/green-actions"
+                element={<GreenActionManagement />}
+              />
+              <Route
+                path="/admin/green-actions/new"
+                element={<GreenActionEditor />}
+              />
+              <Route
+                path="/admin/green-actions/:id/edit"
+                element={<GreenActionEditor />}
               />
             </Route>
           </Route>
