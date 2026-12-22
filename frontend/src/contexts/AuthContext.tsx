@@ -14,6 +14,7 @@ import {
 } from '../services/studentService'
 
 type AuthState = {
+  updateDisplayName: (name: string) => void
   recoveryActive: boolean
   session: Session | null
   profile: StudentProfile | null
@@ -22,6 +23,7 @@ type AuthState = {
 }
 
 const AuthContext = createContext<AuthState>({
+  updateDisplayName: () => {},
   recoveryActive: false,
   session: null,
   profile: null,
@@ -121,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
+        updateDisplayName: name => setProfile(current => current ? { ...current, display_name: name } : null),
         recoveryActive: !!session && session.user.id === recoveryUser,
         session,
         profile,

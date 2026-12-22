@@ -198,6 +198,9 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
   const requirements = newPassword ? passwordRequirements(password) : [];
 
   if (!resetting && mode !== "forgot" && session && !authLoading) {
+    if (role !== "admin" && (pending || mode === "signup")) {
+      return <Navigate to="/profile" replace />;
+    }
     return <Navigate to={role === "admin" ? "/admin" : "/dashboard"} replace />;
   }
 

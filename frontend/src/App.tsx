@@ -11,6 +11,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import ScanPage from './pages/ScanPage'
 import ScanResultPage from './pages/ScanResultPage'
 import Login from './pages/Login'
+import Profile from './pages/Profile'
 import HomePage from './pages/HomePage'
 import Dashboard from './pages/Dashboard'
 import Learn from './pages/Learn'
@@ -128,7 +129,7 @@ export default function App() {
               {/* Student account */}
               <Route
                 path="/profile"
-                element={<StudentPlaceholder title="My Profile" />}
+                element={<Profile />}
               />
               <Route
                 path="/settings"

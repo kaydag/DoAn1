@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
   getDashboardPageData,
@@ -9,29 +9,30 @@ import './Dashboard.css'
 
 export default function Dashboard() {
   const { profile } = useAuth()
+  const { displayName, firstName, avatarContent } = useOutletContext<{ displayName: string; firstName: string; avatarContent: ReactNode }>()
 
   const [dashboard, setDashboard] = useState<DashboardPageData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  async function loadDashboard() {
-    try {
-      setLoading(true)
-      setError(null)
-
-      const data = await getDashboardPageData()
-      setDashboard(data)
-    } catch (err) {
-      console.error('Failed to load dashboard:', err)
-      setError('Unable to load your dashboard. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    void loadDashboard()
-  }, [])
+    let active = true
+    getDashboardPageData()
+      .then(data => {
+        if (active) setDashboard(data)
+      })
+      .catch(err => {
+        if (!active) return
+        console.error('Failed to load dashboard:', err)
+        setError('Unable to load your dashboard. Please try again.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [attempt])
 
   if (loading) {
     return (
@@ -53,7 +54,11 @@ export default function Dashboard() {
 
           <button
             type="button"
-            onClick={() => void loadDashboard()}
+            onClick={() => {
+              setLoading(true)
+              setError(null)
+              setAttempt(current => current + 1)
+            }}
           >
             Try again
           </button>
@@ -62,7 +67,6 @@ export default function Dashboard() {
     )
   }
 
-  const displayName = profile?.display_name?.trim() || 'Student'
   const totalPoints = profile?.total_points ?? 0
 
   const progress = dashboard.totalLessons > 0
@@ -78,18 +82,23 @@ export default function Dashboard() {
     <main className="dashboard-content">
       {/* Welcome */}
       <section className="welcome-row">
-        <div>
-          <p className="handwritten-label">
-            YOUR LITTLE GREEN JOURNEY
-          </p>
+        <div className="welcome-identity">
+          <Link to="/profile" className="student-avatar welcome-avatar" aria-label={`View profile for ${displayName}`}>
+            {avatarContent}
+          </Link>
+          <div>
+            <p className="handwritten-label">
+              YOUR LITTLE GREEN JOURNEY
+            </p>
 
-          <h1>
-            Hey, {displayName}! <span aria-hidden="true">☀</span>
-          </h1>
+            <h1>
+              Hey, {firstName}! <span aria-hidden="true">☀</span>
+            </h1>
 
-          <p className="welcome-subtitle">
-            Ready to grow a little more today?
-          </p>
+            <p className="welcome-subtitle">
+              Ready to grow a little more today?
+            </p>
+          </div>
         </div>
       </section>
 
