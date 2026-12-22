@@ -80,3 +80,52 @@
   background: #2E6840!important;
   transform: translateY(-2px);
 }
+.signup-verification {
+  margin-top: 26px;
+  overflow-wrap: anywhere;
+  color: #263e30;
+}
+
+.signup-verification h2 { font-size: 28px; font-weight: 700; margin: 0; }
+.signup-verification p { margin: 0; line-height: 1.55; }
+.signup-verification button {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #326941;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+}
+.signup-verification .register { background: #3b7d4f; color: white; }
+.signup-verification button:disabled { opacity: .65; cursor: default; }
+.verification-code { position: relative; font-size: 14px; font-weight: 600; }
+.verification-code input {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 52px;
+  opacity: 0;
+  font-size: 20px;
+  cursor: text;
+}
+.verification-digits {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 10px);
+  margin-top: 10px;
+}
+.verification-digits span {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  font-size: 24px;
+  border: 1px solid #b1c6b6;
+  border-radius: 10px;
+  background: #f7faf6;
+}
+.verification-code:focus-within .current { outline: 2px solid #3b7d4f; }
+.verification-code input[aria-invalid=true] + span span { border-color: #b42318; }
+@media (max-width: 760px) {
+  .login-layout:has(.signup-verification) .login-intro { display: none; }
+}
