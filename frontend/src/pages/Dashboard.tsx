@@ -1,5 +1,3 @@
-
-
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -17,24 +15,24 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  async function loadDashboard() {
-    try {
-      setLoading(true)
-      setError(null)
-
-      const data = await getDashboardPageData()
-      setDashboard(data)
-    } catch (err) {
-      console.error('Failed to load dashboard:', err)
-      setError('Unable to load your dashboard. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    void loadDashboard()
-  }, [])
+    let active = true
+    getDashboardPageData()
+      .then(data => {
+        if (active) setDashboard(data)
+      })
+      .catch(err => {
+        if (!active) return
+        console.error('Failed to load dashboard:', err)
+        setError('Unable to load your dashboard. Please try again.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [attempt])
 
   if (loading) {
     return (
@@ -56,7 +54,11 @@ export default function Dashboard() {
 
           <button
             type="button"
-            onClick={() => void loadDashboard()}
+            onClick={() => {
+              setLoading(true)
+              setError(null)
+              setAttempt(current => current + 1)
+            }}
           >
             Try again
           </button>
@@ -65,8 +67,7 @@ export default function Dashboard() {
     )
   }
 
-  const points = profile?.total_points ?? 0
-
+  const totalPoints = profile?.total_points ?? 0
 
   const progress = dashboard.totalLessons > 0
     ? Math.round(
@@ -78,80 +79,83 @@ export default function Dashboard() {
   const greenActionsToday = dashboard.greenActionsToday
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-main">
-        <main className="dashboard-content">
-          <section className="welcome-row">
-            <div className="welcome-identity">
-              <Link to="/profile" className="student-avatar welcome-avatar" aria-label={`View profile for ${displayName}`}>
-                {avatarContent}
-              </Link>
-              <div>
-                <p className="handwritten-label">
-                  YOUR LITTLE GREEN JOURNEY
+    <main className="dashboard-content">
+      {/* Welcome */}
+      <section className="welcome-row">
+        <div className="welcome-identity">
+          <Link to="/profile" className="student-avatar welcome-avatar" aria-label={`View profile for ${displayName}`}>
+            {avatarContent}
+          </Link>
+          <div>
+            <p className="handwritten-label">
+              YOUR LITTLE GREEN JOURNEY
+            </p>
+
+            <h1>
+              Hey, {firstName}! <span aria-hidden="true">☀</span>
+            </h1>
+
+            <p className="welcome-subtitle">
+              Ready to grow a little more today?
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Main statistics */}
+      <section className="stats-grid" aria-label="Your progress">
+        <article className="stat-card stat-points">
+          <span className="stat-doodle" aria-hidden="true">✧</span>
+          <p>Total points</p>
+          <h2>{totalPoints.toLocaleString()}</h2>
+          <small>Your points earned so far</small>
+        </article>
+
+        <article className="stat-card stat-lessons">
+          <span className="stat-doodle" aria-hidden="true">📚</span>
+          <p>Lessons completed</p>
+          <h2>{dashboard.completedLessons}</h2>
+          <small>
+            Out of {dashboard.totalLessons} published lessons
+          </small>
+        </article>
+
+        <article className="stat-card stat-progress">
+          <span className="stat-doodle" aria-hidden="true">✿</span>
+          <p>Learning progress</p>
+          <h2>{progress}%</h2>
+
+          <div
+            className="mini-progress"
+            role="progressbar"
+            aria-label="Overall learning progress"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <span style={{ width: `${progress}%` }} />
+          </div>
+
+          <small>Across all available topics</small>
+        </article>
+      </section>
+
+      {/* Main actions */}
+      <section className="dashboard-feature-grid">
+        <article className="lesson-card">
+          <div className="lesson-copy">
+            <span className="section-kicker">
+              YOUR LEARNING JOURNEY
+            </span>
+
+            {continueLearning ? (
+              <>
+                <h2>{continueLearning.lessonTitle}</h2>
+
+                <p>
+                  {continueLearning.description ||
+                    'Continue learning and discover something new.'}
                 </p>
-
-                <h1>
-                  Hey, {firstName}! <span>☀</span>
-                </h1>
-
-                <p className="welcome-subtitle">
-                  Ready to grow a little more today?
-                </p>
-              </div>
-            </div>
-
-            <div className="streak-sticker">
-              <span>🔥</span>
-              <div>
-                <strong>{dashboard.streak} days</strong>
-                <small>on a little roll!</small>
-              </div>
-            </div>
-          </section>
-
-          <section className="stats-grid" aria-label="Your progress">
-            <article className="stat-card stat-level">
-              <span className="stat-doodle">✿</span>
-              <p>Your level</p>
-              <h2>Level {dashboard.level}</h2>
-
-              <div className="mini-progress">
-                <span />
-              </div>
-
-              <small>240 pts to Level 5</small>
-            </article>
-
-            <article className="stat-card stat-points">
-              <span className="stat-doodle">✧</span>
-              <p>Good things earned</p>
-              <h2>{points.toLocaleString()}</h2>
-              <small>
-                +{dashboard.pointsThisWeek} points this week
-              </small>
-            </article>
-
-            <article className="stat-card stat-lessons">
-              <span className="stat-doodle">📚</span>
-              <p>Knowledge growing</p>
-              <h2>{Math.round(progress)}%</h2>
-
-              <small>
-                {dashboard.completedLessons} of {dashboard.totalLessons} lessons
-              </small>
-            </article>
-          </section>
-
-          <section className="dashboard-feature-grid">
-            <article className="lesson-card">
-              <div className="lesson-copy">
-                <span className="section-kicker">
-                  YOUR NEXT LITTLE ADVENTURE
-                </span>
-
-                <h2>{dashboard.currentLesson.title}</h2>
-                <p>{dashboard.currentLesson.description}</p>
 
                 <div className="lesson-meta">
                   <span>{continueLearning.topicTitle}</span>

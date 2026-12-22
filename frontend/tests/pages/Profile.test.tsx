@@ -19,6 +19,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../src/contexts/AuthContext', () => ({
   useAuth: function useAuth() { return { session: useSyncExternalStore(notify => { mocks.publish = notify; return () => {} }, () => mocks.session), role: 'student', loading: false, updateDisplayName: mocks.updateDisplayName } },
 }))
+// Profile tests cover account navigation independently of learning API requests.
+vi.mock('../../src/services/dashboardService', () => ({
+  getDashboardPageData: async () => ({
+    completedLessons: 0, totalLessons: 0, topics: [],
+    continueLearning: null, greenActionsToday: null,
+  }),
+}))
 vi.mock('../../src/lib/supabase', () => ({
   supabase: {
     auth: mocks,
