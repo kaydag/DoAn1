@@ -4,9 +4,14 @@ import { supabase } from '../lib/supabase'
 const RESEND_SECONDS = 60
 const DIGITS = 6
 
-type Props = { email: string; sent: boolean; onBack: () => void }
+type Props = {
+  email: string
+  sent: boolean
+  onBack: () => void
+  onRecovered?: () => void
+}
 
-export default function SignupVerification({ email, sent, onBack }: Props) {
+export default function SignupVerification({ email, sent, onBack, onRecovered }: Props) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -32,9 +37,15 @@ export default function SignupVerification({ email, sent, onBack }: Props) {
     setError('')
     setNotice('')
     try {
-      const { error } = await supabase.auth.verifyOtp({ type: 'email', email, token: code })
-      // AuthContext handles the new session and role-based redirect.
-      if (!error) return
+      const { data, error } = await supabase.auth.verifyOtp({
+        type: onRecovered ? 'recovery' : 'email', email, token: code,
+      })
+      if (!error) {
+        if (!onRecovered) return
+        if (!data?.session) throw new Error('Missing recovery session')
+        onRecovered()
+        return
+      }
       if (error.status === 429) {
         setError('Too many attempts. Wait a moment and try again.')
       } else if (error.code === 'otp_expired' || error.status === 403) {
@@ -56,7 +67,9 @@ export default function SignupVerification({ email, sent, onBack }: Props) {
     setError('')
     setNotice('')
     try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email })
+      const { error } = onRecovered
+        ? await supabase.auth.resetPasswordForEmail(email)
+        : await supabase.auth.resend({ type: 'signup', email })
       if (error?.status === 429) {
         setSeconds(RESEND_SECONDS)
         setError('Too many requests. Please wait before trying again.')
@@ -79,7 +92,7 @@ export default function SignupVerification({ email, sent, onBack }: Props) {
     <form className="login-form signup-verification" onSubmit={submit}>
       <h2>Verify your email</h2>
       <p id="verification-help">
-        {sent ? 'Enter the six-digit code sent to ' : 'Your email is not verified. Enter the code sent to '}
+        {onRecovered ? 'If an account exists, we sent a six-digit reset code to ' : sent ? 'Enter the six-digit code sent to ' : 'Your email is not verified. Enter the code sent to '}
         <strong>{name.slice(0, 2)}***@{domain}</strong>. Check your spam folder if needed.
       </p>
       <label className="verification-code">
@@ -103,7 +116,7 @@ export default function SignupVerification({ email, sent, onBack }: Props) {
       {error && <p role="alert" className="login-error">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <button type="submit" className="register" disabled={!!busy || code.length !== DIGITS}>
-        {busy === 'verify' ? 'Verifying…' : 'Verify account'}
+        {busy === 'verify' ? 'Verifying…' : onRecovered ? 'Verify code' : 'Verify account'}
       </button>
       <button type="button" disabled={!!busy || counting} onClick={resend}>
         {busy === 'resend' ? 'Sending…' : counting ? `Resend code in ${seconds}s` : 'Resend code'}

@@ -3,9 +3,19 @@ import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import SignupVerification from "../components/SignupVerification";
+import ForgotPassword from "./ForgotPassword";
 import "./Login.css";
 
 const GREEN = "#3B7D4F";
+
+function passwordRequirements(value: string) {
+  return [
+    { label: "At least 8 characters", met: Array.from(value).length >= 8 },
+    { label: "At least one lowercase letter", met: /\p{Ll}/u.test(value) },
+    { label: "At least one uppercase letter", met: /\p{Lu}/u.test(value) },
+    { label: "At least one special character", met: /[\p{P}\p{S}]/u.test(value) },
+  ];
+}
 
 const styles = {
   page: {
@@ -104,13 +114,6 @@ const styles = {
     padding: "40px",
   },
 
-  backLink: {
-    display: "inline-block",
-    textDecoration: "none",
-    color: GREEN,
-    fontSize: "13px",
-  },
-
   label: {
     display: "block",
     color: "#263E30",
@@ -150,14 +153,6 @@ const styles = {
     color: "#263E30",
   },
 
-  textButton: {
-    border: "none",
-    background: "transparent",
-    color: GREEN,
-    cursor: "pointer",
-    fontSize: "13px",
-  },
-
   primaryButton: {
     width: "100%",
     border: "none",
@@ -178,33 +173,69 @@ const styles = {
   },
 } as const;
 
-export default function Login() {
-  const { session, role, loading: authLoading } = useAuth();
+export default function Login({ recovery }: { recovery?: "reset" }) {
+  const { session, role, loading: authLoading, recoveryActive } = useAuth();
   const location = useLocation();
 
+  const [updated, setUpdated] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const [pending, setPending] = useState<{ email: string; sent: boolean } | null>(null);
 
-  const [mode, setMode] = useState<"login" | "signup">(
+  const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
     location.pathname === "/register" ? "signup" : "login"
   );
 
-  if (session && !authLoading) {
-  return <Navigate to={role === "admin" ? "/admin" : "/dashboard"} replace />;
+  const resetting = recovery === "reset" || mode === "reset";
+  const passwordsMatch = password.length > 0 && password === confirmPassword;
+  const newPassword = resetting || mode === "signup";
+  const requirements = newPassword ? passwordRequirements(password) : [];
+
+  if (!resetting && mode !== "forgot" && session && !authLoading) {
+    return <Navigate to={role === "admin" ? "/admin" : "/dashboard"} replace />;
+  }
+
+  function clearPasswords() {
+    setPassword("");
+    setConfirmPassword("");
+    setShowPassword(false);
+    setShowConfirmation(false);
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (loading) return;
     setError(null);
+    if (newPassword) {
+      if (!requirements.every(rule => rule.met)) {
+        setError("Your password does not meet the requirements.");
+        return;
+      }
+      if (!passwordsMatch) {
+        setError("Passwords do not match.");
+        return;
+      }
+    }
     setLoading(true);
 
     try {
+      if (resetting) {
+        if (!session || !recoveryActive) return;
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) {
+          setError(error.message);
+          return;
+        }
+        clearPasswords();
+        setUpdated(true);
+        return;
+      }
       const credentials = { email: email.trim(), password };
       const { data, error } =
         mode === "login"
@@ -216,8 +247,7 @@ export default function Login() {
         // A masked signup response may contain no identities. It is not proof of an existing account.
         const masked = !error && !data.session && data.user?.identities?.length === 0;
         if (duplicate || masked) {
-          setPassword("");
-          setShowPassword(false);
+          clearPasswords();
           setError(duplicate
             ? "This email is already registered. Log in or reset your password."
             : "This email may already be registered. Try logging in or resetting your password.");
@@ -233,32 +263,12 @@ export default function Login() {
       } else if (mode === "signup" && !data.session) {
         setPending({ email: credentials.email, sent: true });
       }
-      setPassword("");
-      setShowPassword(false);
+      clearPasswords();
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
-  }
-
-  async function handleForgotPassword() {
-    setError(null);
-
-    if (!email.trim()) {
-      setError("Enter your email first.");
-      return;
-    }
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-
-    if (error) setError(error.message);
-    else
-      setError(
-        "If an account exists for this email, a reset link will be sent."
-      );
   }
 
   return (
@@ -297,11 +307,38 @@ export default function Login() {
         </section>
 
         <section style={styles.card} className="animate-in delay-2">
-          <Link to="/" style={styles.backLink}>
+          <Link to="/" className="auth-text-action auth-back-home">
             ← &nbsp;Back to Home
           </Link>
 
-          {pending ? (
+          {mode === "forgot" ? (
+            <ForgotPassword
+              email={email}
+              onEmailChange={setEmail}
+              onBack={recovery ? undefined : () => setMode("login")}
+              onRecovered={() => {
+                clearPasswords();
+                setError(null);
+                setMode("reset");
+              }}
+            />
+          ) : updated ? (
+            <div className="recovery-panel">
+              <h2>Password updated</h2>
+              <p role="status">Your new password is ready to use.</p>
+              <Link to={role === "admin" ? "/admin" : "/dashboard"}>Continue</Link>
+            </div>
+          ) : resetting && !recoveryActive ? (
+            <div className="recovery-panel">
+              {authLoading ? <p role="status">Checking your reset link…</p> : (
+                <>
+                  <h2>Password reset unavailable</h2>
+                  <p role="alert">Your password reset session is invalid or has expired.</p>
+                  <button type="button" onClick={() => setMode("forgot")}>Request a new code</button>
+                </>
+              )}
+            </div>
+          ) : pending ? (
             <SignupVerification
               email={pending.email}
               sent={pending.sent}
@@ -310,37 +347,39 @@ export default function Login() {
           ) : (
             <>
               <h2 style={{ ...styles.heading, marginTop: "26px" }}>
-                {mode === "login" ? "Welcome back." : "Join Green Habit."}
+                {resetting ? "Reset password" : mode === "login" ? "Welcome back." : "Join Green Habit."}
               </h2>
 
               <p style={{ ...styles.description, marginBottom: "24px" }}>
-                {mode === "login"
+                {resetting ? "Choose a new password for your account." : mode === "login"
                   ? "Log in to keep your knowledge growing."
                   : "Create an account and start growing your knowledge."}
               </p>
 
               <form onSubmit={handleSubmit} className="login-form">
-                <div>
-                  <label htmlFor="email" style={styles.label}>
-                    Email
-                  </label>
+                {!resetting && (
+                  <div>
+                    <label htmlFor="email" style={styles.label}>
+                      Email
+                    </label>
 
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="jamie.lee@email.com"
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value); setError(null); }}
-                    style={styles.input}
-                    disabled={loading}
-                    required
-                  />
-                </div>
+                    <input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="jamie.lee@email.com"
+                      value={email}
+                      onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                      style={styles.input}
+                      disabled={loading}
+                      required
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label htmlFor="password" style={styles.label}>
-                    Password
+                    {resetting ? "New password" : "Password"}
                   </label>
 
                   <div style={styles.passwordRow}>
@@ -348,11 +387,12 @@ export default function Login() {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete={
-                        mode === "login" ? "current-password" : "new-password"
+                        newPassword ? "new-password" : "current-password"
                       }
                       placeholder="Enter your password"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      aria-describedby={newPassword ? "password-hint" : undefined}
+                      onChange={(e) => { setPassword(e.target.value); setError(null); }}
                       style={styles.passwordInput}
                       disabled={loading}
                       required
@@ -361,19 +401,69 @@ export default function Login() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      style={styles.textButton}
+                      className="auth-text-action"
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
                   </div>
+                  {newPassword && (
+                    <ul id="password-hint" className="password-rules" aria-label="Password requirements" aria-live="polite">
+                      {requirements.map(({ label, met }) => (
+                        <li key={label} className={met ? "met" : undefined}>
+                          <span className="password-check" aria-hidden="true">{met && "\u2713"}</span>
+                          {label}
+                          <span className="password-rule-status">{met ? "Met" : "Not met"}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
-                {mode === "login" && (
+                {newPassword && (
+                  <div>
+                    <label htmlFor="confirm-password" style={styles.label}>Confirm password</label>
+                    <div style={styles.passwordRow}>
+                      <input
+                        id="confirm-password"
+                        aria-describedby="password-match-hint"
+                        type={showConfirmation ? "text" : "password"}
+                        autoComplete="new-password"
+                        placeholder="Re-enter your password"
+                        value={confirmPassword}
+                        onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
+                        style={styles.passwordInput}
+                        disabled={loading}
+                        required
+                      />
+                      <button
+                        type="button"
+                        aria-label={showConfirmation ? "Hide confirmation password" : "Show confirmation password"}
+                        onClick={() => setShowConfirmation(!showConfirmation)}
+                        className="auth-text-action"
+                      >
+                        {showConfirmation ? "Hide" : "Show"}
+                      </button>
+                    </div>
+                    <div id="password-match-hint" className="password-rules" role="status">
+                      <div className={passwordsMatch ? "password-match met" : "password-match"}>
+                        <span className="password-check" aria-hidden="true">{passwordsMatch && "\u2713"}</span>
+                        {passwordsMatch ? "Passwords match" : confirmPassword ? "Passwords do not match yet" : "Passwords must match"}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!newPassword && (
                   <div className="forgot-password">
                     <button
                       type="button"
-                      onClick={handleForgotPassword}
-                      style={styles.textButton}
+                      className="auth-text-action"
+                      disabled={loading}
+                      onClick={() => {
+                        clearPasswords();
+                        setError(null);
+                        setMode("forgot");
+                      }}
                     >
                       Forgot password?
                     </button>
@@ -397,29 +487,28 @@ export default function Login() {
                 >
                   {loading
                     ? "Please wait..."
-                    : mode === "login"
+                    : resetting ? "Update password" : mode === "login"
                       ? "Log in  →"
                       : "Create account  →"}
                 </button>
               </form>
 
-              <p style={styles.footer}>
-                {mode === "login"
-                  ? "New to Green Habit? "
-                  : "Already have an account? "}
-
+              {!resetting && (
                 <button
                   type="button"
-                  style={styles.textButton}
+                  className="login-switch"
+                  style={styles.footer}
                   disabled={loading}
                   onClick={() => {
+                    clearPasswords();
                     setMode(mode === "login" ? "signup" : "login");
                     setError(null);
                   }}
                 >
-                  {mode === "login" ? "Register" : "Log in"}
+                  <span>{mode === "login" ? "New to Green Habit?" : "Already have an account?"}</span>{" "}
+                  <strong>{mode === "login" ? "Register" : "Log in"}</strong>
                 </button>
-              </p>
+              )}
             </>
           )}
         </section>
