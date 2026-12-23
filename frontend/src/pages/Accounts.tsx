@@ -4,6 +4,7 @@ import {
   getAccountStats,
   getAccounts,
   updateAccountStatus,
+  updateAccountRole,
 } from '../services/accountsService'
 
 import type {
@@ -14,11 +15,15 @@ import type {
   AccountQuery,
 } from '../services/accountsService'
 
+import { useAuth } from '../contexts/AuthContext'
 import '../styles/Accounts.css'
 
 const PAGE_SIZE = 6
 
 export default function Accounts() {
+  const { session } = useAuth()
+  const currentUserId = session?.user.id
+
   const [accounts, setAccounts] = useState<Account[]>([])
   const [stats, setStats] = useState<AccountStats | null>(null)
 
@@ -86,18 +91,77 @@ export default function Accounts() {
 
   async function handleStatusChange(
     account: Account,
-    newStatus: AccountStatus
+    newStatus: AccountStatus,
   ) {
     if (account.status === newStatus) return
 
+    if (account.role !== 'student') {
+      setError('Only student account statuses can be changed.')
+      return
+    }
+
+    const action =
+      newStatus === 'suspended'
+        ? 'suspend'
+        : newStatus === 'inactive'
+          ? 'set this account to inactive'
+          : 'reactivate'
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${action} for ${account.displayName}?`,
+    )
+
+    if (!confirmed) return
+
     setUpdatingId(account.id)
+    setError('')
 
     try {
       await updateAccountStatus(account.id, newStatus)
       await loadAccounts()
     } catch (err) {
-      console.error('Failed to update account:', err)
-      setError('Unable to update account status.')
+      console.error('Failed to update account status:', err)
+      setError('Unable to update account status. Please try again.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
+  async function handleRoleChange(
+    account: Account,
+    newRole: AccountRole,
+  ) {
+    if (account.role === newRole) return
+
+    if (account.id === currentUserId) {
+      setError('You cannot change your own account role.')
+      return
+    }
+
+    const action =
+      newRole === 'admin'
+        ? 'promote this account to Admin'
+        : 'demote this account to Student'
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${action}?\n\nAccount: ${account.displayName}\nEmail: ${account.email}\n\nThis will change the account's permissions.`,
+    )
+
+    if (!confirmed) return
+
+    setUpdatingId(account.id)
+    setError('')
+
+    try {
+      await updateAccountRole(account.id, newRole)
+      await loadAccounts()
+    } catch (err) {
+      console.error('Failed to update account role:', err)
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to update account role. Please try again.',
+      )
     } finally {
       setUpdatingId(null)
     }
@@ -127,7 +191,6 @@ export default function Accounts() {
 
   return (
     <div className="accounts-page">
-
       {/* Page heading */}
       <section className="accounts-heading">
         <div>
@@ -137,7 +200,7 @@ export default function Accounts() {
 
         <div className="accounts-heading-count">
           <span>👥</span>
-          <span>{stats?.totalAccounts ?? '...' } accounts</span>
+          <span>{stats?.totalAccounts ?? '...'} accounts</span>
         </div>
       </section>
 
@@ -182,16 +245,13 @@ export default function Accounts() {
 
       {/* Account directory */}
       <section className="accounts-directory">
-
         <div className="accounts-directory-header">
           <div>
             <h2>Account Directory</h2>
             <p>Search, filter and manage user accounts.</p>
           </div>
 
-          <span className="accounts-result-count">
-            {total} results
-          </span>
+          <span className="accounts-result-count">{total} results</span>
         </div>
 
         {/* Search and filters */}
@@ -265,62 +325,100 @@ export default function Accounts() {
                   </td>
                 </tr>
               ) : (
-                accounts.map((account) => (
-                  <tr key={account.id}>
-                    <td>
-                      <div className="accounts-user">
-                        <div className="accounts-avatar">
-                          {getInitials(account.displayName)}
+                accounts.map((account) => {
+                  const isCurrentUser = account.id === currentUserId
+                  const isUpdating = updatingId === account.id
+
+                  return (
+                    <tr key={account.id}>
+                      <td>
+                        <div className="accounts-user">
+                          <div className="accounts-avatar">
+                            {getInitials(account.displayName || '?')}
+                          </div>
+
+                          <div>
+                            <strong>
+                              {account.displayName || 'Unnamed user'}
+                              {isCurrentUser && ' (You)'}
+                            </strong>
+                            <span>{account.email}</span>
+                          </div>
                         </div>
+                      </td>
 
-                        <div>
-                          <strong>{account.displayName}</strong>
-                          <span>{account.email}</span>
+                      <td>
+                        <span className={`accounts-role role-${account.role}`}>
+                          {account.role}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span
+                          className={`accounts-status status-${account.status}`}
+                        >
+                          <span />
+                          {getStatusLabel(account.status)}
+                        </span>
+                      </td>
+
+                      <td>{formatDate(account.createdAt)}</td>
+
+                      <td>
+                        <strong className="accounts-points">
+                          {account.totalPoints.toLocaleString()}
+                        </strong>
+                      </td>
+
+                      <td>
+                        <div className="accounts-actions">
+                          <select
+                            className="accounts-action-select"
+                            value={account.role}
+                            disabled={isUpdating || isCurrentUser}
+                            onChange={(e) =>
+                              handleRoleChange(
+                                account,
+                                e.target.value as AccountRole,
+                              )
+                            }
+                            aria-label={`Change role for ${account.displayName}`}
+                            title={
+                              isCurrentUser
+                                ? 'You cannot change your own role'
+                                : 'Change account role'
+                            }
+                          >
+                            <option value="student">Student</option>
+                            <option value="admin">Admin</option>
+                          </select>
+
+                          <select
+                            className="accounts-action-select"
+                            value={account.status}
+                            disabled={isUpdating || account.role === 'admin'}
+                            onChange={(e) =>
+                              handleStatusChange(
+                                account,
+                                e.target.value as AccountStatus,
+                              )
+                            }
+                            aria-label={`Change status for ${account.displayName}`}
+                            title={
+                              account.role === 'admin'
+                                ? 'Admin account status cannot be changed here'
+                                : 'Change account status'
+                            }
+                          >
+                            <option value="active">Set active</option>
+                            <option value="suspended">Suspend</option>
+                            <option value="inactive">Set inactive</option>
+                          </select>
                         </div>
-                      </div>
-                    </td>
-
-                    <td>
-                      <span className={`accounts-role role-${account.role}`}>
-                        {account.role}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span className={`accounts-status status-${account.status}`}>
-                        <span />
-                        {getStatusLabel(account.status)}
-                      </span>
-                    </td>
-
-                    <td>{formatDate(account.createdAt)}</td>
-
-                    <td>
-                      <strong className="accounts-points">
-                        {account.totalPoints.toLocaleString()}
-                      </strong>
-                    </td>
-
-                    <td>
-                      <select
-                        className="accounts-action-select"
-                        value={account.status}
-                        disabled={updatingId === account.id}
-                        onChange={(e) =>
-                          handleStatusChange(
-                            account,
-                            e.target.value as AccountStatus
-                          )
-                        }
-                        aria-label={`Change status for ${account.displayName}`}
-                      >
-                        <option value="active">Set active</option>
-                        <option value="suspended">Suspend</option>
-                        <option value="inactive">Set inactive</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
@@ -358,7 +456,6 @@ export default function Accounts() {
             </div>
           </div>
         )}
-
       </section>
     </div>
   )

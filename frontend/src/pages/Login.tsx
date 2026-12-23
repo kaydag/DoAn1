@@ -1,5 +1,6 @@
+
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import SignupVerification from "../components/SignupVerification";
@@ -25,7 +26,6 @@ const styles = {
     fontFamily: "Arial, sans-serif",
     boxSizing: "border-box" as const,
   },
-
   header: {
     minHeight: "96px",
     padding: "0 5%",
@@ -34,7 +34,6 @@ const styles = {
     justifyContent: "space-between",
     gap: "20px",
   },
-
   logo: {
     margin: 0,
     display: "flex",
@@ -42,7 +41,6 @@ const styles = {
     gap: "10px",
     fontSize: "22px",
   },
-
   logoIcon: {
     background: GREEN,
     color: "#FFFFFF",
@@ -50,12 +48,10 @@ const styles = {
     padding: "7px",
     fontSize: "23px",
   },
-
   tagline: {
     fontSize: "13px",
     color: "#788579",
   },
-
   main: {
     padding: "36px 6.25% 64px",
     display: "grid",
@@ -63,7 +59,6 @@ const styles = {
     alignItems: "center",
     gap: "7%",
   },
-
   visual: {
     width: "100%",
     aspectRatio: "1.43",
@@ -71,28 +66,24 @@ const styles = {
     background: "#F4EDD9",
     overflow: "hidden",
   },
-
   image: {
     width: "100%",
     height: "100%",
     objectFit: "cover" as const,
     display: "block",
   },
-
   heading: {
     color: GREEN,
     fontSize: "clamp(28px, 3vw, 36px)",
     lineHeight: "1.15",
     margin: "24px 0 10px",
   },
-
   description: {
     fontSize: "15px",
     lineHeight: "1.65",
     color: "#788579",
     margin: "0 0 24px",
   },
-
   badge: {
     display: "inline-block",
     background: "#E9F0E4",
@@ -102,7 +93,6 @@ const styles = {
     fontSize: "12px",
     fontWeight: "600",
   },
-
   card: {
     width: "100%",
     maxWidth: "480px",
@@ -113,7 +103,12 @@ const styles = {
     borderRadius: "24px",
     padding: "40px",
   },
-
+  backLink: {
+    display: "inline-block",
+    textDecoration: "none",
+    color: GREEN,
+    fontSize: "13px",
+  },
   label: {
     display: "block",
     color: "#263E30",
@@ -121,7 +116,6 @@ const styles = {
     fontWeight: "600",
     marginBottom: "9px",
   },
-
   input: {
     width: "100%",
     boxSizing: "border-box" as const,
@@ -133,7 +127,6 @@ const styles = {
     background: "#FFFFFF",
     outlineColor: GREEN,
   },
-
   passwordRow: {
     display: "flex",
     alignItems: "center",
@@ -141,7 +134,6 @@ const styles = {
     borderRadius: "9px",
     paddingRight: "12px",
   },
-
   passwordInput: {
     flex: 1,
     minWidth: 0,
@@ -152,7 +144,13 @@ const styles = {
     background: "transparent",
     color: "#263E30",
   },
-
+  textButton: {
+    border: "none",
+    background: "transparent",
+    color: GREEN,
+    cursor: "pointer",
+    fontSize: "13px",
+  },
   primaryButton: {
     width: "100%",
     border: "none",
@@ -164,27 +162,28 @@ const styles = {
     fontWeight: "600",
     cursor: "pointer",
   },
-
   footer: {
     textAlign: "center" as const,
     fontSize: "14px",
     color: GREEN,
     marginTop: "24px",
   },
-} as const;
+};
 
-export default function Login({ recovery }: { recovery?: "reset" }) {
-  const { session, role, loading: authLoading, recoveryActive } = useAuth();
+export default function Login() {
+  const { session, role, loading: authLoading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const [updated, setUpdated] = useState(false);
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [otp, setOtp] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [verificationStep, setVerificationStep] = useState(false);
 
   const [pending, setPending] = useState<{ email: string; sent: boolean } | null>(null);
 
@@ -192,85 +191,150 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
     location.pathname === "/register" ? "signup" : "login"
   );
 
-  const resetting = recovery === "reset" || mode === "reset";
-  const passwordsMatch = password.length > 0 && password === confirmPassword;
-  const newPassword = resetting || mode === "signup";
-  const requirements = newPassword ? passwordRequirements(password) : [];
-
-  if (!resetting && mode !== "forgot" && session && !authLoading) {
-    if (role !== "admin" && (pending || mode === "signup")) {
-      return <Navigate to="/profile" replace />;
-    }
-    return <Navigate to={role === "admin" ? "/admin" : "/dashboard"} replace />;
-  }
-
-  function clearPasswords() {
-    setPassword("");
-    setConfirmPassword("");
-    setShowPassword(false);
-    setShowConfirmation(false);
+  if (session && !authLoading) {
+    return (
+      <Navigate
+        to={role === "admin" ? "/admin" : "/dashboard"}
+        replace
+      />
+    );
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (loading) return;
     setError(null);
-    if (newPassword) {
-      if (!requirements.every(rule => rule.met)) {
-        setError("Your password does not meet the requirements.");
+    setSuccess(null);
+
+    const cleanEmail = email.trim();
+    const cleanName = displayName.trim();
+
+    if (mode === "signup") {
+      if (cleanName.length < 2 || cleanName.length > 40) {
+        setError("Display name must be between 2 and 40 characters.");
         return;
       }
-      if (!passwordsMatch) {
-        setError("Passwords do not match.");
+
+      if (password.length < 6) {
+        setError("Password must contain at least 6 characters.");
         return;
       }
     }
+
     setLoading(true);
 
     try {
-      if (resetting) {
-        if (!session || !recoveryActive) return;
-        const { error } = await supabase.auth.updateUser({ password });
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              display_name: cleanName,
+            },
+          },
+        });
+
         if (error) {
           setError(error.message);
-          return;
+        } else if (data.user) {
+          setVerificationStep(true);
+          setOtp("");
+          setSuccess(
+            "We've sent a six-digit verification code to your email. Enter it below to activate your account."
+          );
         }
-        clearPasswords();
-        setUpdated(true);
-        return;
-      }
-      const credentials = { email: email.trim(), password };
-      const { data, error } =
-        mode === "login"
-          ? await supabase.auth.signInWithPassword(credentials)
-          : await supabase.auth.signUp(credentials);
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
 
-      if (mode === "signup") {
-        const duplicate = error?.code === "email_exists" || error?.code === "user_already_exists";
-        // A masked signup response may contain no identities. It is not proof of an existing account.
-        const masked = !error && !data.session && data.user?.identities?.length === 0;
-        if (duplicate || masked) {
-          clearPasswords();
-          setError(duplicate
-            ? "This email is already registered. Log in or reset your password."
-            : "This email may already be registered. Try logging in or resetting your password.");
-          return;
-        }
+        if (error) setError(error.message);
       }
-
-      if (mode === "login" && error?.code === "email_not_confirmed") {
-        setPending({ email: credentials.email, sent: false });
-      } else if (error) {
-        setError(error.message);
-        return;
-      } else if (mode === "signup" && !data.session) {
-        setPending({ email: credentials.email, sent: true });
-      }
-      clearPasswords();
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleVerify(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+
+    if (!/^\d{6}$/.test(otp)) {
+      setError("Please enter the six-digit code from your email.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: otp,
+        type: "signup",
+      });
+
+      if (error) {
+        setError(error.message);
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
+    } catch {
+      setError("Verification failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendCode() {
+    setError(null);
+    setSuccess(null);
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+      });
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setSuccess("A new verification code has been sent to your email.");
+      }
+    } catch {
+      setError("Could not resend the code. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setError(null);
+    setSuccess(null);
+
+    if (!email.trim()) {
+      setError("Enter your email first.");
+      return;
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      {
+        redirectTo: `${window.location.origin}/reset-password`,
+      }
+    );
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setSuccess(
+        "If an account exists for this email, a reset link will be sent."
+      );
     }
   }
 
@@ -314,75 +378,151 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
             ← &nbsp;Back to Home
           </Link>
 
-          {mode === "forgot" ? (
-            <ForgotPassword
-              email={email}
-              onEmailChange={setEmail}
-              onBack={recovery ? undefined : () => setMode("login")}
-              onRecovered={() => {
-                clearPasswords();
-                setError(null);
-                setMode("reset");
-              }}
-            />
-          ) : updated ? (
-            <div className="recovery-panel">
-              <h2>Password updated</h2>
-              <p role="status">Your new password is ready to use.</p>
-              <Link to={role === "admin" ? "/admin" : "/dashboard"}>Continue</Link>
-            </div>
-          ) : resetting && !recoveryActive ? (
-            <div className="recovery-panel">
-              {authLoading ? <p role="status">Checking your reset link…</p> : (
-                <>
-                  <h2>Password reset unavailable</h2>
-                  <p role="alert">Your password reset session is invalid or has expired.</p>
-                  <button type="button" onClick={() => setMode("forgot")}>Request a new code</button>
-                </>
-              )}
-            </div>
-          ) : pending ? (
-            <SignupVerification
-              email={pending.email}
-              sent={pending.sent}
-              onBack={() => setPending(null)}
-            />
+          {verificationStep ? (
+            <>
+              <h2 style={{ ...styles.heading, marginTop: "26px" }}>
+                Check your email.
+              </h2>
+
+              <p style={styles.description}>
+                We've sent a six-digit verification code to:
+                <br />
+                <strong style={{ color: "#263E30" }}>{email}</strong>
+              </p>
+
+              <form onSubmit={handleVerify} className="login-form">
+                <div>
+                  <label htmlFor="otp" style={styles.label}>
+                    Verification code
+                  </label>
+
+                  <input
+                    id="otp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="Enter 6-digit code"
+                    value={otp}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    maxLength={6}
+                    style={{
+                      ...styles.input,
+                      textAlign: "center",
+                      letterSpacing: "8px",
+                      fontSize: "22px",
+                    }}
+                    required
+                  />
+                </div>
+
+                {error && (
+                  <p role="alert" className="login-error">
+                    {error}
+                  </p>
+                )}
+
+                {success && (
+                  <p role="status" style={{ color: GREEN, fontSize: "13px" }}>
+                    {success}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="register"
+                  disabled={loading}
+                  style={{
+                    ...styles.primaryButton,
+                    opacity: loading ? 0.7 : 1,
+                  }}
+                >
+                  {loading ? "Verifying..." : "Verify email →"}
+                </button>
+              </form>
+
+              <p style={styles.footer}>
+                Didn't receive the code?{" "}
+                <button
+                  type="button"
+                  style={styles.textButton}
+                  onClick={handleResendCode}
+                  disabled={loading}
+                >
+                  Resend code
+                </button>
+              </p>
+
+              <p style={{ textAlign: "center", marginTop: "14px" }}>
+                <button
+                  type="button"
+                  style={styles.textButton}
+                  onClick={() => {
+                    setVerificationStep(false);
+                    setOtp("");
+                    setError(null);
+                    setSuccess(null);
+                  }}
+                >
+                  Back to registration
+                </button>
+              </p>
+            </>
           ) : (
             <>
               <h2 style={{ ...styles.heading, marginTop: "26px" }}>
-                {resetting ? "Reset password" : mode === "login" ? "Welcome back." : "Join Green Habit."}
+                {mode === "login" ? "Welcome back." : "Join Green Habit."}
               </h2>
 
               <p style={{ ...styles.description, marginBottom: "24px" }}>
-                {resetting ? "Choose a new password for your account." : mode === "login"
+                {mode === "login"
                   ? "Log in to keep your knowledge growing."
                   : "Create an account and start growing your knowledge."}
               </p>
 
               <form onSubmit={handleSubmit} className="login-form">
-                {!resetting && (
+                {mode === "signup" && (
                   <div>
-                    <label htmlFor="email" style={styles.label}>
-                      Email
+                    <label htmlFor="displayName" style={styles.label}>
+                      Display name
                     </label>
 
                     <input
-                      id="email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="jamie.lee@email.com"
-                      value={email}
-                      onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                      id="displayName"
+                      type="text"
+                      autoComplete="nickname"
+                      placeholder="How should we call you?"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
                       style={styles.input}
-                      disabled={loading}
+                      minLength={2}
+                      maxLength={40}
                       required
                     />
                   </div>
                 )}
 
                 <div>
+                  <label htmlFor="email" style={styles.label}>
+                    Email
+                  </label>
+
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="jamie.lee@email.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    style={styles.input}
+                    required
+                  />
+                </div>
+
+                <div>
                   <label htmlFor="password" style={styles.label}>
-                    {resetting ? "New password" : "Password"}
+                    Password
                   </label>
 
                   <div style={styles.passwordRow}>
@@ -390,83 +530,31 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete={
-                        newPassword ? "new-password" : "current-password"
+                        mode === "login" ? "current-password" : "new-password"
                       }
                       placeholder="Enter your password"
                       value={password}
-                      aria-describedby={newPassword ? "password-hint" : undefined}
-                      onChange={(e) => { setPassword(e.target.value); setError(null); }}
+                      onChange={(e) => setPassword(e.target.value)}
                       style={styles.passwordInput}
-                      disabled={loading}
                       required
                     />
 
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="auth-text-action"
+                      style={styles.textButton}
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
                   </div>
-                  {newPassword && (
-                    <ul id="password-hint" className="password-rules" aria-label="Password requirements" aria-live="polite">
-                      {requirements.map(({ label, met }) => (
-                        <li key={label} className={met ? "met" : undefined}>
-                          <span className="password-check" aria-hidden="true">{met && "\u2713"}</span>
-                          {label}
-                          <span className="password-rule-status">{met ? "Met" : "Not met"}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
 
-                {newPassword && (
-                  <div>
-                    <label htmlFor="confirm-password" style={styles.label}>Confirm password</label>
-                    <div style={styles.passwordRow}>
-                      <input
-                        id="confirm-password"
-                        aria-describedby="password-match-hint"
-                        type={showConfirmation ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="Re-enter your password"
-                        value={confirmPassword}
-                        onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
-                        style={styles.passwordInput}
-                        disabled={loading}
-                        required
-                      />
-                      <button
-                        type="button"
-                        aria-label={showConfirmation ? "Hide confirmation password" : "Show confirmation password"}
-                        onClick={() => setShowConfirmation(!showConfirmation)}
-                        className="auth-text-action"
-                      >
-                        {showConfirmation ? "Hide" : "Show"}
-                      </button>
-                    </div>
-                    <div id="password-match-hint" className="password-rules" role="status">
-                      <div className={passwordsMatch ? "password-match met" : "password-match"}>
-                        <span className="password-check" aria-hidden="true">{passwordsMatch && "\u2713"}</span>
-                        {passwordsMatch ? "Passwords match" : confirmPassword ? "Passwords do not match yet" : "Passwords must match"}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {!newPassword && (
+                {mode === "login" && (
                   <div className="forgot-password">
                     <button
                       type="button"
-                      className="auth-text-action"
-                      disabled={loading}
-                      onClick={() => {
-                        clearPasswords();
-                        setError(null);
-                        setMode("forgot");
-                      }}
+                      onClick={handleForgotPassword}
+                      style={styles.textButton}
                     >
                       Forgot password?
                     </button>
@@ -476,6 +564,12 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
                 {error && (
                   <p role="alert" className="login-error">
                     {error}
+                  </p>
+                )}
+
+                {success && (
+                  <p role="status" style={{ color: GREEN, fontSize: "13px" }}>
+                    {success}
                   </p>
                 )}
 
@@ -490,28 +584,29 @@ export default function Login({ recovery }: { recovery?: "reset" }) {
                 >
                   {loading
                     ? "Please wait..."
-                    : resetting ? "Update password" : mode === "login"
-                      ? "Log in  →"
-                      : "Create account  →"}
+                    : mode === "login"
+                      ? "Log in →"
+                      : "Create account →"}
                 </button>
               </form>
 
-              {!resetting && (
+              <p style={styles.footer}>
+                {mode === "login"
+                  ? "New to Green Habit? "
+                  : "Already have an account? "}
+
                 <button
                   type="button"
-                  className="login-switch"
-                  style={styles.footer}
-                  disabled={loading}
+                  style={styles.textButton}
                   onClick={() => {
-                    clearPasswords();
                     setMode(mode === "login" ? "signup" : "login");
                     setError(null);
+                    setSuccess(null);
                   }}
                 >
-                  <span>{mode === "login" ? "New to Green Habit?" : "Already have an account?"}</span>{" "}
-                  <strong>{mode === "login" ? "Register" : "Log in"}</strong>
+                  {mode === "login" ? "Register" : "Log in"}
                 </button>
-              )}
+              </p>
             </>
           )}
         </section>

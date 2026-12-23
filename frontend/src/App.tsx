@@ -27,6 +27,9 @@ import StudentQuizEditor from './pages/StudentQuizEditor'
 import ResourceDetail from './pages/ResourceDetail'
 import StudentLearningMap from './pages/StudentLearningMap'
 import StudentLessonPage from './pages/student/StudentLessonPage'
+import Suggestions from './pages/Suggestions'
+import Leaderboard from './pages/Leaderboard'
+import Profile from './pages/Profile'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -41,18 +44,10 @@ import TopicManagement from './pages/admin/TopicManagement'
 import LearningTreeEditor from './pages/admin/LearningTreeEditor'
 import GreenActionManagement from './pages/admin/GreenActionManagement'
 import GreenActionEditor from './pages/admin/GreenActionEditor'
+import SuggestionManagement from './pages/admin/SuggestionManagement'
 
 // Temporary page until the real page is implemented.
-function StudentPlaceholder({ title }: { title: string }) {
-  return (
-    <div style={{ padding: '40px', maxWidth: '900px', margin: '0 auto' }}>
-      <h1 style={{ color: '#263E30', marginBottom: '12px' }}>{title}</h1>
-      <p style={{ color: '#788579', lineHeight: 1.6 }}>
-        This section is being prepared. Come back soon!
-      </p>
-    </div>
-  )
-}
+
 
 export default function App() {
   return (
@@ -117,24 +112,18 @@ export default function App() {
               <Route path="/my-quizzes/:id/edit" element={<StudentQuizEditor />} />
 
               {/* Other student sections */}
-              <Route
-                path="/leaderboard"
-                element={<StudentPlaceholder title="Leaderboard" />}
-              />
-              <Route
-                path="/suggestions"
-                element={<StudentPlaceholder title="Suggestions" />}
-              />
+              <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/suggestions" element={<Suggestions />} />
 
               {/* Student account */}
               <Route
                 path="/profile"
                 element={<Profile />}
               />
-              <Route
-                path="/settings"
-                element={<StudentPlaceholder title="Settings" />}
-              />
+              
+
+              {/* Existing scanner */}
+              <Route path="/scanner" element={<Home />} />
             </Route>
           </Route>
 
@@ -187,6 +176,10 @@ export default function App() {
               <Route
                 path="/admin/green-actions/:id/edit"
                 element={<GreenActionEditor />}
+              />
+              <Route
+                path="/admin/suggestions"
+                element={<SuggestionManagement />}
               />
             </Route>
           </Route>

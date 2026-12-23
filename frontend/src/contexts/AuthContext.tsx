@@ -20,6 +20,7 @@ type AuthState = {
   profile: StudentProfile | null
   role: string | null
   loading: boolean
+  refreshProfile: () => Promise<StudentProfile | null>
 }
 
 const AuthContext = createContext<AuthState>({
@@ -29,7 +30,10 @@ const AuthContext = createContext<AuthState>({
   profile: null,
   role: null,
   loading: true,
+  refreshProfile: async () => null,
 })
+
+const PROFILE_CHECK_INTERVAL = 15_000
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
@@ -37,11 +41,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [loading, setLoading] = useState(true)
 
+  async function refreshProfile(): Promise<StudentProfile | null> {
+    if (!session) {
+      setProfile(null)
+      return null
+    }
+
+    const updatedProfile = await getStudentProfile(session.user.id)
+    setProfile(updatedProfile)
+
+    return updatedProfile
+  }
+
   useEffect(() => {
     let active = true
     let requestId = 0
+    let latestSession: Session | null = null
+    let authTimeout: ReturnType<typeof setTimeout> | undefined
 
-    async function loadProfile(currentSession: Session | null) {
+    async function loadProfile(
+      currentSession: Session | null,
+      showLoading = true,
+    ) {
       const currentRequestId = ++requestId
 
       if (!currentSession) {
@@ -52,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      if (active) {
+      if (active && showLoading) {
         setLoading(true)
       }
 
@@ -69,10 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         console.error('Failed to load student profile:', error)
         setProfile(null)
+      } finally {
+        if (active && currentRequestId === requestId) {
+          setLoading(false)
+        }
       }
+    }
 
-      if (active && currentRequestId === requestId) {
-        setLoading(false)
+    function refreshCurrentProfile() {
+      if (latestSession) {
+        void loadProfile(latestSession, false)
       }
     }
 
@@ -89,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
+      latestSession = data.session
       setSession(data.session)
       void loadProfile(data.session)
     }
@@ -99,13 +127,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (event, newSession) => {
         if (!active) return
 
-        if (event === 'PASSWORD_RECOVERY') setRecoveryUser(newSession?.user.id ?? null)
-        else if (event === 'SIGNED_OUT' || event === 'SIGNED_IN' || event === 'USER_UPDATED') setRecoveryUser(null)
+        latestSession = newSession
         setSession(newSession)
         setLoading(true)
 
-        // Avoid querying Supabase directly inside the auth callback.
-        setTimeout(() => {
+        authTimeout = setTimeout(() => {
           if (active) {
             void loadProfile(newSession)
           }
@@ -113,9 +139,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     )
 
+    window.addEventListener('focus', refreshCurrentProfile)
+
+    document.addEventListener(
+      'visibilitychange',
+      refreshCurrentProfile,
+    )
+
+    const intervalId = window.setInterval(
+      refreshCurrentProfile,
+      PROFILE_CHECK_INTERVAL,
+    )
+
     return () => {
       active = false
       requestId++
+
+      if (authTimeout) {
+        clearTimeout(authTimeout)
+      }
+
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshCurrentProfile)
+      document.removeEventListener(
+        'visibilitychange',
+        refreshCurrentProfile,
+      )
+
       data.subscription.unsubscribe()
     }
   }, [])
@@ -129,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profile,
         role: profile?.role ?? null,
         loading,
+        refreshProfile,
       }}
     >
       {children}
