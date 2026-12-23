@@ -44,7 +44,6 @@ export default function StudentLayout() {
     )?.label ??
     ({
       '/profile': 'My Profile',
-      '/settings': 'Settings',
     }[location.pathname] || 'My Green Habit')
 
   async function handleLogout() {
@@ -95,18 +94,6 @@ export default function StudentLayout() {
         </nav>
 
         <div className="student-sidebar-bottom">
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              `student-nav-item${isActive ? ' active' : ''}`
-            }
-          >
-            <span className="student-nav-icon" aria-hidden="true">
-              ⚙
-            </span>
-            Settings
-          </NavLink>
-
           <button
             type="button"
             className="student-nav-item student-logout-button"

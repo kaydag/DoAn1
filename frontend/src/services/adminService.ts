@@ -1,4 +1,6 @@
 
+import { supabase } from '../lib/supabase'
+
 export type AdminStats = {
   totalAccounts: number
   totalLessons: number
@@ -8,36 +10,6 @@ export type AdminStats = {
   pendingSuggestions: number
 }
 
-// Temporary mock data
-const mockStats: AdminStats = {
-  totalAccounts: 1248,
-  totalLessons: 36,
-  totalResources: 52,
-  totalQuizzes: 24,
-  totalGreenActions: 18,
-  pendingSuggestions: 7,
-}
-
-// Mock API call
-export async function getAdminStats(): Promise<AdminStats> {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve(mockStats)
-    }, 500)
-  })
-}
-
-
-// Recent activity data structure
-export type RecentActivity = {
-  id: number
-  user: string
-  action: string
-  target: string
-  time: string
-}
-
-// Pending suggestion data structure
 export type Suggestion = {
   id: number
   title: string
@@ -46,65 +18,78 @@ export type Suggestion = {
   date: string
 }
 
-// Temporary recent activity data
-const mockActivities: RecentActivity[] = [
-  {
-    id: 1,
-    user: 'Nguyen Minh Anh',
-    action: 'completed a lesson',
-    target: 'Introduction to Green Living',
-    time: '10 minutes ago',
-  },
-  {
-    id: 2,
-    user: 'Tran Hoang Nam',
-    action: 'completed a green action',
-    target: 'Used a reusable water bottle',
-    time: '25 minutes ago',
-  },
-  {
-    id: 3,
-    user: 'Le Thu Ha',
-    action: 'completed a quiz',
-    target: 'Waste Sorting Basics',
-    time: '1 hour ago',
-  },
-]
+type AdminSuggestionRow = {
+  id: number
+  student_name: string
+  category: string
+  title: string
+  status: string
+  created_at: string
+}
 
-// Temporary suggestion data
-const mockSuggestions: Suggestion[] = [
-  {
-    id: 1,
-    title: 'Add a lesson about sustainable fashion',
-    submittedBy: 'Nguyen Minh Anh',
-    category: 'Learning Content',
-    date: 'Today',
-  },
-  {
-    id: 2,
-    title: 'Introduce a plastic-free challenge',
-    submittedBy: 'Tran Hoang Nam',
-    category: 'Green Actions',
-    date: 'Yesterday',
-  },
-  {
-    id: 3,
-    title: 'Add more recycling resources',
-    submittedBy: 'Le Thu Ha',
-    category: 'Resources',
-    date: 'Yesterday',
-  },
-]
+export async function getAdminStats(): Promise<AdminStats> {
+  const { data, error } = await supabase.rpc(
+    'admin_get_dashboard_stats',
+  )
 
-// Mock API calls
-export async function getRecentActivities(): Promise<RecentActivity[]> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mockActivities), 500)
+  if (error) {
+    console.error('Failed to fetch admin dashboard stats:', error)
+    throw error
+  }
+
+  if (!data) {
+    throw new Error('Dashboard statistics were not returned.')
+  }
+
+  return data as AdminStats
+}
+
+function formatSuggestionDate(dateString: string): string {
+  const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Unknown date'
+  }
+
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+
+  const isSameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+
+  if (isSameDay(date, today)) return 'Today'
+  if (isSameDay(date, yesterday)) return 'Yesterday'
+
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
   })
 }
 
 export async function getPendingSuggestions(): Promise<Suggestion[]> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mockSuggestions), 500)
-  })
+  const { data, error } = await supabase.rpc(
+    'admin_get_suggestions',
+  )
+
+  if (error) {
+    console.error('Failed to fetch admin suggestions:', error)
+    throw error
+  }
+
+  const rows = (data ?? []) as AdminSuggestionRow[]
+
+  return rows
+    .filter((suggestion) => suggestion.status === 'pending')
+    .map((suggestion) => ({
+      id: suggestion.id,
+      title: suggestion.title,
+      submittedBy: suggestion.student_name,
+      category: suggestion.category,
+      date: formatSuggestionDate(suggestion.created_at),
+    }))
+    .slice(0, 5)
 }

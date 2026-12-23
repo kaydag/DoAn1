@@ -1,43 +1,99 @@
-import { useEffect, useState } from 'react'
+
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getAdminStats,
-  getRecentActivities,
   getPendingSuggestions,
 } from '../services/adminService'
 
 import type {
   AdminStats,
-  RecentActivity,
   Suggestion,
 } from '../services/adminService'
+
 import '../styles/AdminDashboard.css'
+
+const statCards = [
+  {
+    key: 'totalAccounts',
+    label: 'Total Accounts',
+    description: 'Registered users',
+    icon: '👥',
+  },
+  {
+    key: 'totalLessons',
+    label: 'Learning Content',
+    description: 'Published lessons',
+    icon: '📚',
+  },
+  {
+    key: 'totalResources',
+    label: 'Resources & News',
+    description: 'Published resources',
+    icon: '📰',
+  },
+  {
+    key: 'totalQuizzes',
+    label: 'Quizzes',
+    description: 'Available quizzes',
+    icon: '📝',
+  },
+  {
+    key: 'totalGreenActions',
+    label: 'Green Actions',
+    description: 'Available activities',
+    icon: '🌱',
+  },
+  {
+    key: 'pendingSuggestions',
+    label: 'Pending Suggestions',
+    description: 'Awaiting review',
+    icon: '💡',
+  },
+] as const
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null)
-  const [activities, setActivities] = useState<RecentActivity[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    async function loadDashboardData() {
-      const [statsData, activitiesData, suggestionsData] =
-        await Promise.all([
-          getAdminStats(),
-          getRecentActivities(),
-          getPendingSuggestions(),
-        ])
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+
+    try {
+      const [statsData, suggestionsData] = await Promise.all([
+        getAdminStats(),
+        getPendingSuggestions(),
+      ])
 
       setStats(statsData)
-      setActivities(activitiesData)
       setSuggestions(suggestionsData)
+    } catch (err) {
+      console.error('Failed to load admin dashboard:', err)
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to load dashboard data.',
+      )
+    } finally {
+      setLoading(false)
     }
-
-    loadDashboardData()
   }, [])
+
+  useEffect(() => {
+    loadDashboardData()
+  }, [loadDashboardData])
+
+  const today = new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
 
   return (
     <div className="admin-dashboard">
-      {/* Welcome section */}
       <section className="admin-welcome">
         <div>
           <h1>Welcome back, Administrator!</h1>
@@ -46,128 +102,92 @@ export default function AdminDashboard() {
 
         <div className="admin-today">
           <span>📅</span>
-          <span>
-            {new Date().toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-          </span>
+          <span>{today}</span>
         </div>
       </section>
 
-      {/* Statistics */}
+      {error && (
+        <div className="admin-dashboard-error" role="alert">
+          <span>{error}</span>
+          <button onClick={loadDashboardData}>
+            Try again
+          </button>
+        </div>
+      )}
+
       <section className="admin-stats">
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon">👥</div>
-          <p>Total Accounts</p>
-          <h2>{stats?.totalAccounts.toLocaleString() ?? 'Loading...'}</h2>
-          <span>Registered users</span>
-        </div>
+        {statCards.map((card) => {
+          const value = stats
+            ? stats[card.key].toLocaleString()
+            : '—'
 
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon">📚</div>
-          <p>Learning Content</p>
-          <h2>{stats?.totalLessons ?? 'Loading...'}</h2>
-          <span>Published lessons</span>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon">📰</div>
-          <p>Resources & News</p>
-          <h2>{stats?.totalResources ?? 'Loading...'}</h2>
-          <span>Published resources</span>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon">📝</div>
-          <p>Quizzes</p>
-          <h2>{stats?.totalQuizzes ?? 'Loading...'}</h2>
-          <span>Available quizzes</span>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon">🌱</div>
-          <p>Green Actions</p>
-          <h2>{stats?.totalGreenActions ?? 'Loading...'}</h2>
-          <span>Available activities</span>
-        </div>
-
-        <div className="admin-stat-card">
-          <div className="admin-stat-icon">💡</div>
-          <p>Pending Suggestions</p>
-          <h2>{stats?.pendingSuggestions ?? 'Loading...'}</h2>
-          <span>Awaiting review</span>
-        </div>
-      </section>
-      <section className="admin-dashboard-panels">
-
-        {/* Recent Activity */}
-        <div className="admin-panel">
-          <div className="admin-panel-header">
-            <div>
-              <h2>Recent Activity</h2>
-              <p>Latest activities from your users</p>
+          return (
+            <div className="admin-stat-card" key={card.key}>
+              <div className="admin-stat-icon">{card.icon}</div>
+              <p>{card.label}</p>
+              <h2>
+                {loading && !stats ? '...' : value}
+              </h2>
+              <span>{card.description}</span>
             </div>
-            <span className="admin-panel-count">
-              {activities.length} activities
-            </span>
-          </div>
+          )
+        })}
+      </section>
 
-          <div className="admin-activity-list">
-            {activities.map((activity) => (
-              <div className="admin-activity-item" key={activity.id}>
-                <div className="admin-activity-avatar">
-                  {activity.user.charAt(0)}
-                </div>
-
-                <div className="admin-activity-info">
-                  <strong>{activity.user}</strong>
-                  <p>{activity.action}: {activity.target}</p>
-                </div>
-
-                <span className="admin-activity-time">
-                  {activity.time}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Pending Suggestions */}
-        <div className="admin-panel">
+      <section className="admin-dashboard-panels">
+        <div className="admin-panel admin-suggestions-panel">
           <div className="admin-panel-header">
             <div>
               <h2>Pending Suggestions</h2>
               <p>Suggestions waiting for your review</p>
             </div>
+
             <span className="admin-panel-count">
-              {suggestions.length} pending
+              {loading ? 'Loading...' : `${suggestions.length} pending`}
             </span>
           </div>
 
           <div className="admin-suggestion-list">
-            {suggestions.map((suggestion) => (
-              <div className="admin-suggestion-item" key={suggestion.id}>
-                <div className="admin-suggestion-info">
-                  <strong>{suggestion.title}</strong>
-                  <p>
-                    By {suggestion.submittedBy} · {suggestion.category}
-                  </p>
-                </div>
-
-                <span className="admin-suggestion-date">
-                  {suggestion.date}
-                </span>
+            {loading ? (
+              <div className="admin-dashboard-empty">
+                Loading suggestions...
               </div>
-            ))}
-          </div>
-        </div>
+            ) : suggestions.length === 0 ? (
+              <div className="admin-dashboard-empty">
+                <span>✨</span>
+                <strong>You're all caught up!</strong>
+                <p>There are no pending suggestions to review.</p>
+              </div>
+            ) : (
+              suggestions.map((suggestion) => (
+                <div
+                  className="admin-suggestion-item"
+                  key={suggestion.id}
+                >
+                  <div className="admin-suggestion-info">
+                    <strong>{suggestion.title}</strong>
+                    <p>
+                      By {suggestion.submittedBy} · {suggestion.category}
+                    </p>
+                  </div>
 
+                  <span className="admin-suggestion-date">
+                    {suggestion.date}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <Link
+            to="/admin/suggestions"
+            className="admin-panel-link"
+          >
+            Review all suggestions →
+          </Link>
+        </div>
       </section>
 
-
-      {/* Management Shortcuts */}
       <section className="admin-shortcuts">
         <div className="admin-section-heading">
           <div>
@@ -208,13 +228,12 @@ export default function AdminDashboard() {
             <div className="admin-shortcut-icon">💡</div>
             <div>
               <h3>Review Suggestions</h3>
-              <p>Review community submissions</p>
+              <p>Review submitted suggestions</p>
             </div>
             <span>→</span>
           </Link>
         </div>
       </section>
-
     </div>
   )
 }
