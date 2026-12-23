@@ -3,9 +3,20 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
+import SignupVerification from "../components/SignupVerification";
+import ForgotPassword from "./ForgotPassword";
 import "./Login.css";
 
 const GREEN = "#3B7D4F";
+
+function passwordRequirements(value: string) {
+  return [
+    { label: "At least 8 characters", met: Array.from(value).length >= 8 },
+    { label: "At least one lowercase letter", met: /\p{Ll}/u.test(value) },
+    { label: "At least one uppercase letter", met: /\p{Lu}/u.test(value) },
+    { label: "At least one special character", met: /[\p{P}\p{S}]/u.test(value) },
+  ];
+}
 
 const styles = {
   page: {
@@ -174,7 +185,9 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [verificationStep, setVerificationStep] = useState(false);
 
-  const [mode, setMode] = useState<"login" | "signup">(
+  const [pending, setPending] = useState<{ email: string; sent: boolean } | null>(null);
+
+  const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
     location.pathname === "/register" ? "signup" : "login"
   );
 
@@ -189,6 +202,7 @@ export default function Login() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setSuccess(null);
 
@@ -360,7 +374,7 @@ export default function Login() {
         </section>
 
         <section style={styles.card} className="animate-in delay-2">
-          <Link to="/" style={styles.backLink}>
+          <Link to="/" className="auth-text-action auth-back-home">
             ← &nbsp;Back to Home
           </Link>
 

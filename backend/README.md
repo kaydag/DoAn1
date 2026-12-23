@@ -179,3 +179,30 @@ erDiagram
     USER o|--o{ ACTION_SUGGESTION : reviews
 ```
 
+
+## Chức năng quét và đánh giá sản phẩm
+
+Chi tiết: `docs/superpowers/specs/2026-12-20-product-scan-backend-design.md`.
+
+### Cài đặt
+
+1. Thêm vào `backend/.env` (xem `.env.example`): `OFF_USER_AGENT=GreenHabit/1.0 (<email nhóm>)` — bắt buộc.
+2. Trong Supabase SQL Editor, chạy lần lượt:
+   - `supabase/migrations/001_product_scan.sql`
+   - `supabase/seed/category_baselines.sql`
+   - `supabase/seed/products.sql` (sau khi nhóm điền dữ liệu thật)
+3. `npm run dev`, kiểm tra `curl localhost:4000/api/health`.
+
+### Endpoint
+
+| Method | Path | Auth |
+|---|---|---|
+| POST | `/api/scan/barcode` `{ barcode, method }` | tùy chọn (khách không lưu lịch sử) |
+| POST | `/api/scan/image` | tùy chọn — hiện trả 501 |
+| GET | `/api/products/:id` | tùy chọn |
+| GET | `/api/scans/me?limit=&before=` | bắt buộc |
+| POST | `/api/product-requests` `{ barcode, productName?, note? }` | bắt buộc |
+| GET/POST/PATCH/DELETE | `/api/admin/products` | admin |
+| GET/PATCH | `/api/admin/product-requests` | admin |
+
+Lỗi: `{ "error": "...", "code": "INVALID_BARCODE | PRODUCT_NOT_FOUND | LOOKUP_UNAVAILABLE | ..." }`.

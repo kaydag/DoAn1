@@ -14,6 +14,8 @@ import {
 } from '../services/studentService'
 
 type AuthState = {
+  updateDisplayName: (name: string) => void
+  recoveryActive: boolean
   session: Session | null
   profile: StudentProfile | null
   role: string | null
@@ -22,6 +24,8 @@ type AuthState = {
 }
 
 const AuthContext = createContext<AuthState>({
+  updateDisplayName: () => {},
+  recoveryActive: false,
   session: null,
   profile: null,
   role: null,
@@ -32,6 +36,7 @@ const AuthContext = createContext<AuthState>({
 const PROFILE_CHECK_INTERVAL = 15_000
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -119,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void initializeAuth()
 
     const { data } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
+      (event, newSession) => {
         if (!active) return
 
         latestSession = newSession
@@ -168,6 +173,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
+        updateDisplayName: name => setProfile(current => current ? { ...current, display_name: name } : null),
+        recoveryActive: !!session && session.user.id === recoveryUser,
         session,
         profile,
         role: profile?.role ?? null,

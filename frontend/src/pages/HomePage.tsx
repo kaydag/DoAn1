@@ -76,6 +76,9 @@ export default function HomePage() {
                   </>
                 )
               )}
+              <a href="/scan" style={styles.secondaryButton} className="secondary-button">
+                Scan a product
+              </a>
             </div>
 
             <p style={styles.note}>

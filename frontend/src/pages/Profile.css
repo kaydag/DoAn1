@@ -1,0 +1,66 @@
+﻿.gh-profile { max-width: 990px; margin: 0 auto; padding: 32px 4% 54px; color: #243e30; }
+.gh-profile h1, .gh-profile h2 { margin: 0; font-weight: 700; line-height: 1.2; }
+.gh-profile h1 { font-size: clamp(24px,3vw,32px); letter-spacing: -.03em; }
+.gh-profile h2 { font-size: 21px; overflow-wrap: anywhere; }
+.gh-profile p { margin: 6px 0 0; font-size: 14px; color: #576e5e; overflow-wrap: anywhere; }
+.gh-profile fieldset { margin: 24px 0 0; border-radius: 22px; min-width: 0; padding: 0; border: 1px solid #dde6d9; background: white; overflow: hidden; }
+.gh-cover { position: relative; aspect-ratio: 4; overflow: hidden; background: radial-gradient(ellipse 70% 130% at 85% 160%,#357350 72%,transparent 72.5%),radial-gradient(ellipse 80% 110% at 12% 140%,#639960 72%,transparent 72.5%),radial-gradient(circle at 72% 46%,#ffeba0 0 36px,transparent 37px),linear-gradient(145deg,#c0e2d1,#f3f0ce); }
+.gh-profile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gh-photo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.gh-cover-controls { position: relative; }
+.gh-cover-controls .gh-photo-actions { position: absolute; right: 12px; bottom: 12px; }
+.gh-profile button, .gh-photo-actions label, .gh-profile footer a { display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; padding: 10px 15px; line-height: 1.35; font-size: 14px; font-weight: 600; min-height: 42px; cursor: pointer; color: #28563b; background: white; border: 1px solid #d8e4d8; }
+.gh-photo-actions label { position: relative; overflow: hidden; }
+.gh-photo-actions input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.gh-profile button:hover, .gh-photo-actions label:hover, .gh-profile footer a:hover { background: #eef6e9; }
+.gh-identity { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 18px; padding: 18px 4% 0; }
+.gh-portrait { position: relative; display: grid; place-items: center; width: 118px; aspect-ratio: 1; margin-top: -62px; border: 5px solid white; border-radius: 50%; overflow: hidden; background: #e5efd9; color: #336445; font-size: 30px; font-weight: 700; }
+.gh-portrait img { position:absolute; inset:0; }
+.gh-profile .gh-image-note { margin: 12px 4% 0; font-size: 12px; }
+.gh-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin: 22px 4%; border-top: 1px solid #e6ede3; padding-top: 22px; }
+.gh-wide { grid-column: 1/-1; }
+.gh-fields label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; }
+.gh-fields :is(input,select,textarea) { box-sizing: border-box; width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #cddbcc; border-radius: 10px; font-size: 16px; font-weight: 400; color: #243e30; background: white; resize: vertical; }
+.gh-profile :focus-visible, .gh-photo-actions label:focus-within { outline: 2px solid #3b7d4f; outline-offset: 2px; }
+.gh-profile footer { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 4% 24px; }
+.gh-profile footer span { margin-right: auto; color: #326741; font-weight: 600; }
+.gh-profile .gh-save { background: #35764a; color: white; }
+.gh-profile .gh-save:hover { background: #235435; }
+.gh-profile [role=alert] { margin: 12px 4%; color: #a42d20; }
+.gh-profile fieldset:disabled { opacity: .75; }
+@media (max-width: 960px) {
+  .gh-identity { grid-template-columns: auto minmax(0,1fr); gap: 12px; }
+  .gh-portrait { width: 88px; margin-top: -44px; }
+  .gh-identity .gh-photo-actions { grid-column: 1/-1; }
+}
+@media (max-width: 600px) {
+  .gh-fields { grid-template-columns: minmax(0,1fr); }
+  .gh-profile { padding-top: 20px; }
+  .gh-profile footer > * { width: 100%; }
+  .gh-profile footer .gh-save { order: -1; }
+}
+
+.gh-birthday > div { position: relative; margin-top: 7px; }
+.gh-birthday #birthday { padding-right: 48px; }
+.gh-fields .gh-calendar { position: absolute; inset: 0 0 0 auto; width: 44px; place-items: center; color: #35764a; }
+.gh-fields .gh-calendar input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
+.gh-calendar input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.gh-calendar:focus-within { outline: 2px solid #35764a; border-radius: 8px; }
+.gh-editor { margin: auto; width: min(94vw,680px); box-sizing: border-box; border: 0; border-radius: 20px; padding: 24px; background: white; color: #263e30; max-height: 92dvh; overflow: auto; }
+.gh-editor::backdrop { background: rgb(18 39 27 / .65); }
+.gh-editor .gh-original { height: min(40vh,360px); object-fit: contain; margin: 12px auto; }
+.gh-editor .gh-original[hidden] { display: none; }
+.gh-frame { position: relative; overflow: hidden; background: #edf3e8; cursor: grab; touch-action: none; user-select: none; margin: 18px auto; }
+.gh-frame:active { cursor: grabbing; }
+.gh-frame-avatar { width: min(100%, 36vh, 320px); aspect-ratio: 1; border-radius: 50%; }
+.gh-frame-cover { width: 100%; aspect-ratio: 4; border-radius: 8px; }
+.gh-editor label { display: grid; grid-template-columns: 95px 1fr; align-items: center; min-height: 42px; font-size: 14px; }
+.gh-editor input { width: 100%; min-width: 0; accent-color: #35764a; }
+.gh-editor .gh-photo-actions { justify-content: flex-end; margin-top: 14px; }
+.gh-editor button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 600px) {
+  .gh-cover-controls .gh-photo-actions { position: static; margin: 10px 4%; }
+  .gh-identity { padding-top: 4px; }
+  .gh-portrait { margin-top: 0; }
+  .gh-editor { padding: 16px; }
+}

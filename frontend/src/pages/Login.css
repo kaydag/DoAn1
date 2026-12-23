@@ -80,3 +80,167 @@
   background: #2E6840!important;
   transform: translateY(-2px);
 }
+.signup-verification {
+  margin-top: 26px;
+  overflow-wrap: anywhere;
+  color: #263e30;
+}
+
+.signup-verification h2 { font-size: 28px; font-weight: 700; margin: 0; }
+.signup-verification p { margin: 0; line-height: 1.55; }
+.signup-verification button {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #326941;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+}
+.signup-verification .register { background: #3b7d4f; color: white; }
+.signup-verification button:disabled { opacity: .65; cursor: default; }
+.verification-code { position: relative; font-size: 14px; font-weight: 600; }
+.verification-code input {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 52px;
+  opacity: 0;
+  font-size: 20px;
+  cursor: text;
+}
+.verification-digits {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 10px);
+  margin-top: 10px;
+}
+.verification-digits span {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  font-size: 24px;
+  border: 1px solid #b1c6b6;
+  border-radius: 10px;
+  background: #f7faf6;
+}
+.verification-code:focus-within .current { outline: 2px solid #3b7d4f; }
+.verification-code input[aria-invalid=true] + span span { border-color: #b42318; }
+@media (max-width: 760px) {
+  .login-layout:has(.signup-verification) .login-intro { display: none; }
+}
+
+.password-rules {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #526454;
+}
+.password-rules li, .password-match { display: flex; align-items: center; gap: 8px; }
+.password-check {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: 0 0 17px;
+  height: 17px;
+  border: 1px solid #899b8d;
+  border-radius: 5px;
+  font: bold 13px/1 Arial, sans-serif;
+  color: white;
+}
+.password-rules .met { color: #28623b; }
+.password-rules .met .password-check { background: #347849; border-color: #347849; }
+.password-rule-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.login-switch {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+}
+.login-switch strong { text-decoration: underline; text-underline-offset: 3px; }
+.login-switch:hover:not(:disabled) { background: #f0f6ec; }
+.login-switch:focus-visible { outline: 2px solid #3b7d4f; outline-offset: 2px; }
+.login-switch:disabled { cursor: default; opacity: .65; }
+
+.forgot-password button { display: inline-flex; align-items: center; min-height: 44px; }
+.recovery-panel { display: grid; gap: 20px; margin-top: 26px; color: #263e30; overflow-wrap: anywhere; }
+.recovery-panel h2 { margin: 0; font-size: 28px; font-weight: 700; }
+.recovery-panel p { margin: 0; line-height: 1.55; }
+.recovery-panel label { font-weight: 600; font-size: 14px; }
+.recovery-panel input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  border: 1px solid #bdcebf;
+  border-radius: 9px;
+  padding: 13px;
+  font: 400 16px Arial, sans-serif;
+}
+.recovery-panel button, .recovery-panel a {
+  display: grid;
+  place-items: center;
+  color: #326941;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 600;
+}
+.recovery-panel .register { background: #3b7d4f; color: white; }
+.recovery-panel .register:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 760px) {
+  .login-layout:has(.recovery-panel) .login-intro { display: none; }
+}
+
+.auth-text-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #3b7d4f;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.auth-back-home { margin: -6px -8px; }
+.forgot-password .auth-text-action { margin-right: -8px; }
+
+.login-layout :is(.auth-text-action, .recovery-panel a, button[type="button"]:not(.login-switch)):not(:disabled) {
+  cursor: pointer;
+  text-underline-offset: 3px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.login-layout :is(a, button[type="button"]:not(.login-switch)):not(:disabled):is(:hover, :focus-visible) {
+  background-color: #e9f4e8;
+  color: #235b37;
+  text-decoration: underline;
+}
+
+.login-layout :is(a, button):focus-visible {
+  outline: 2px solid #3b7d4f;
+  outline-offset: 3px;
+}
+
+.login-layout :is(a, button[type="button"]):not(:disabled):active {
+  background-color: #d5e9d3;
+}

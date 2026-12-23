@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import ProtectedRoute from './components/ProtectedRoute'
 import StudentLayout from './components/student/StudentLayout'
@@ -8,8 +8,10 @@ import AdminLayout from './components/admin/AdminLayout'
 
 import { AuthProvider } from './contexts/AuthContext'
 
-import Home from './pages/Home'
+import ScanPage from './pages/ScanPage'
+import ScanResultPage from './pages/ScanResultPage'
 import Login from './pages/Login'
+import Profile from './pages/Profile'
 import HomePage from './pages/HomePage'
 import Dashboard from './pages/Dashboard'
 import Learn from './pages/Learn'
@@ -54,8 +56,12 @@ export default function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<Login key="reset" recovery="reset" />} />
           <Route path="/register" element={<Login />} />
           <Route path="/" element={<HomePage />} />
+          <Route path="/scan" element={<ScanPage />} />
+          <Route path="/scan/products/:id" element={<ScanResultPage />} />
+          <Route path="/scanner" element={<Navigate to="/scan" replace />} />
 
           {/* Protected student routes */}
           <Route element={<ProtectedRoute />}>

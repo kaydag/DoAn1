@@ -589,3 +589,15 @@
     animation: none !important;
   }
 }
+
+.welcome-identity { display: flex; align-items: center; gap: clamp(12px, 2vw, 22px); min-width: 0; }
+.welcome-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.student-avatar.welcome-avatar {
+  width: clamp(60px, 7vw, 88px);
+  height: clamp(60px, 7vw, 88px);
+  font-size: 22px;
+  text-decoration: none;
+  border: 3px solid white;
+  box-shadow: 0 0 0 2px #c4dbbe;
+}
+.welcome-avatar:is(:hover, :focus-visible) { box-shadow: 0 0 0 3px #3b7d4f; }

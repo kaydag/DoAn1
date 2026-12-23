@@ -1,0 +1,167 @@
+{
+  "checkedAt": "2026-12-22T08:50:35.796Z",
+  "storage": "in-memory",
+  "results": [
+    {
+      "source": "https://world.openfoodfacts.org/product/3017620422003",
+      "product": {
+        "barcode": "3017620422003",
+        "productName": "Nutella",
+        "brand": "Ferrero",
+        "size": "400 g e",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.879.400.jpg",
+        "originCountry": null,
+        "packagingMaterials": [
+          "en:plastic"
+        ],
+        "certifications": [
+          "en:vegetarian",
+          "en:no-gluten",
+          "fr:triman"
+        ],
+        "dataSource": "openfoodfacts",
+        "verified": false
+      },
+      "greenScore": {
+        "score": 12,
+        "grade": "F",
+        "baseline": {
+          "value": 12,
+          "source": "Open Food Facts Green-Score"
+        },
+        "adjustments": [],
+        "confidence": "high",
+        "methodVersion": "1.0"
+      },
+      "insufficientDataReason": null
+    },
+    {
+      "source": "https://world.openfoodfacts.org/product/5449000000996",
+      "product": {
+        "barcode": "5449000000996",
+        "productName": "Coca-Cola Original",
+        "brand": "COCA-COLA SERVICES SA/NV",
+        "size": "330 ml",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/544/900/000/0996/front_en.1129.400.jpg",
+        "originCountry": "GB",
+        "packagingMaterials": [
+          "en:aluminium"
+        ],
+        "certifications": [
+          "fr:triman",
+          "en:Hecho en la UE"
+        ],
+        "dataSource": "openfoodfacts",
+        "verified": false
+      },
+      "greenScore": null,
+      "insufficientDataReason": "Chưa xác định được ngành hàng"
+    },
+    {
+      "source": "https://world.openfoodfacts.org/product/8076809513753",
+      "product": {
+        "barcode": "8076809513753",
+        "productName": "Barilla PESTO alla GENOVESE",
+        "brand": "Barilla",
+        "size": "190 g",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/807/680/951/3753/front_en.347.400.jpg",
+        "originCountry": null,
+        "packagingMaterials": [
+          "en:clear-glass",
+          "en:metal",
+          "en:paper"
+        ],
+        "certifications": [
+          "en:no-gluten",
+          "en:no-gmos",
+          "en:pdo",
+          "fr:triman",
+          "fr:ISCC Plus",
+          "fr:Produit en Italie"
+        ],
+        "dataSource": "openfoodfacts",
+        "verified": false
+      },
+      "greenScore": {
+        "score": 34,
+        "grade": "D",
+        "baseline": {
+          "value": 34,
+          "source": "Open Food Facts Green-Score"
+        },
+        "adjustments": [],
+        "confidence": "high",
+        "methodVersion": "1.0"
+      },
+      "insufficientDataReason": null
+    },
+    {
+      "source": "https://world.openfoodfacts.org/product/8000500037560",
+      "product": {
+        "barcode": "8000500037560",
+        "productName": "bueno",
+        "brand": "Kinder",
+        "size": "43g",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/800/050/003/7560/front_en.298.400.jpg",
+        "originCountry": null,
+        "packagingMaterials": [
+          "en:plastic"
+        ],
+        "certifications": [
+          "en:vegetarian",
+          "en:Point Vert",
+          "en:Pur beurre de cacao",
+          "en:Végétarien"
+        ],
+        "dataSource": "openfoodfacts",
+        "verified": false
+      },
+      "greenScore": {
+        "score": 20,
+        "grade": "E",
+        "baseline": {
+          "value": 20,
+          "source": "Open Food Facts Green-Score"
+        },
+        "adjustments": [],
+        "confidence": "high",
+        "methodVersion": "1.0"
+      },
+      "insufficientDataReason": null
+    },
+    {
+      "source": "https://world.openfoodfacts.org/product/7622210449283",
+      "product": {
+        "barcode": "7622210449283",
+        "productName": "Prince",
+        "brand": "LU",
+        "size": "300 g",
+        "imageUrl": "https://images.openfoodfacts.org/images/products/762/221/044/9283/front_en.605.400.jpg",
+        "originCountry": null,
+        "packagingMaterials": [
+          "es:PlÃÂ¡stico",
+          "es:cartÃÂ³n ondulado"
+        ],
+        "certifications": [
+          "en:distributor-labels",
+          "en:charte-lu-harmony",
+          "fr:triman"
+        ],
+        "dataSource": "openfoodfacts",
+        "verified": false
+      },
+      "greenScore": {
+        "score": 27,
+        "grade": "E",
+        "baseline": {
+          "value": 27,
+          "source": "Open Food Facts Green-Score"
+        },
+        "adjustments": [],
+        "confidence": "high",
+        "methodVersion": "1.0"
+      },
+      "insufficientDataReason": null
+    }
+  ]
+}

@@ -14,7 +14,7 @@ export default defineConfig([
     },
     rules: {
       // Cho phép tham số bắt đầu bằng "_" (vd. error handler của Express cần đủ 4 tham số)
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
 ])
