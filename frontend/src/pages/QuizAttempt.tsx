@@ -405,9 +405,12 @@ export default function QuizAttempt() {
                 {question.images.length > 0 && (
                   <div className="quiz-question-images">
                     {question.images.map(image => (
-                      <div key={image.id} className="quiz-image-placeholder">
-                        {image.altText || 'Question image'}
-                      </div>
+                      <img
+                        key={image.id}
+                        src={image.imageUrl}
+                        alt={image.altText || 'Question image'}
+                        className="quiz-question-image"
+                      />
                     ))}
                   </div>
                 )}

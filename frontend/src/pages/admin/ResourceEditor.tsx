@@ -16,7 +16,10 @@ import {
   getAdminResourceVersion,
   publishAdminResource,
   saveAdminResourceDraft,
+  uploadResourceThumbnail,
 } from '../../services/adminResourceService'
+
+import { supabase } from '../../lib/supabase'
 
 import type {
   AdminResource,
@@ -50,6 +53,11 @@ export default function ResourceEditor() {
   const [editorialType, setEditorialType] =
     useState<ResourceEditorialType>('article')
   const [thumbnailPath, setThumbnailPath] = useState('')
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null)
+  const [thumbnailUploaded, setThumbnailUploaded] = useState(false)
+  const [thumbnailPreview, setThumbnailPreview] = useState('')
+  const [thumbnailPreviewError, setThumbnailPreviewError] = useState('')
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -155,7 +163,58 @@ export default function ResourceEditor() {
     setCategoryId(data.version.category_id)
     setEditorialType(data.version.editorial_type)
     setThumbnailPath(data.version.thumbnail_path ?? '')
+    setThumbnailFile(null)
+    setThumbnailUploaded(false)
+    setThumbnailPreview('')
+    setThumbnailPreviewError('')
   }
+
+  // Show a local preview for a newly selected file.
+  useEffect(() => {
+    if (!thumbnailFile) return
+
+    const objectUrl = URL.createObjectURL(thumbnailFile)
+    setThumbnailPreview(objectUrl)
+    setThumbnailPreviewError('')
+
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [thumbnailFile])
+
+  // Load the saved thumbnail preview from Storage.
+  // Signed URLs also work when the bucket is private, provided the
+  // authenticated user has permission to read the object.
+  useEffect(() => {
+    if (!thumbnailPath || thumbnailFile) {
+      if (!thumbnailPath) setThumbnailPreview('')
+      return
+    }
+
+    let cancelled = false
+
+    async function loadThumbnailPreview() {
+      const { data, error } = await supabase.storage
+        .from('resource-images')
+        .createSignedUrl(thumbnailPath, 60 * 60)
+
+      if (cancelled) return
+
+      if (error || !data?.signedUrl) {
+        setThumbnailPreviewError(
+          error?.message || 'Could not create a preview URL for this image.'
+        )
+        return
+      }
+
+      setThumbnailPreview(data.signedUrl)
+      setThumbnailPreviewError('')
+    }
+
+    void loadThumbnailPreview()
+
+    return () => {
+      cancelled = true
+    }
+  }, [thumbnailPath, thumbnailFile])
 
   // ---------------------------------------------
   // Load a selected version
@@ -221,6 +280,55 @@ export default function ResourceEditor() {
   }
 
   // ---------------------------------------------
+  // Upload thumbnail
+  // ---------------------------------------------
+
+  async function handleThumbnailUpload() {
+    if (!thumbnailFile || !resource || !detail || !isDraft) {
+      setError('Create or select a saved draft before uploading a thumbnail.')
+      return
+    }
+
+    try {
+      setUploadingThumbnail(true)
+      setError('')
+
+      const uploadedPath = await uploadResourceThumbnail(
+        thumbnailFile,
+        resource.id,
+        detail.version.id,
+      )
+
+      setThumbnailPath(uploadedPath)
+      setThumbnailUploaded(true)
+      setError('')
+
+      // Confirm Storage can also read the uploaded object and create a
+      // preview URL. Keep the local file preview if signing is not allowed.
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from('resource-images')
+        .createSignedUrl(uploadedPath, 60 * 60)
+
+      if (signedError || !signedData?.signedUrl) {
+        setThumbnailPreviewError(
+          `Image uploaded, but preview access failed: ${signedError?.message || 'No preview URL returned.'}`
+        )
+      } else {
+        setThumbnailPreview(signedData.signedUrl)
+        setThumbnailPreviewError('')
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not upload thumbnail.',
+      )
+    } finally {
+      setUploadingThumbnail(false)
+    }
+  }
+
+  // ---------------------------------------------
   // Save metadata
   // ---------------------------------------------
 
@@ -230,6 +338,10 @@ export default function ResourceEditor() {
     try {
       setSaving(true)
       setError('')
+
+      if (thumbnailFile && !thumbnailUploaded) {
+        throw new Error('Upload the selected thumbnail before saving the draft.')
+      }
 
       if (!categoryId) {
         throw new Error('Please select a category.')
@@ -674,15 +786,118 @@ export default function ResourceEditor() {
             </label>
           </div>
 
-          <label>
-            Thumbnail Path (optional)
-            <input
-              value={thumbnailPath}
-              onChange={event => setThumbnailPath(event.target.value)}
-              placeholder="Image storage path (upload feature comes later)"
-              disabled={isReadOnly || saving}
-            />
-          </label>
+          <div className="resource-editor-thumbnail">
+            <div className="resource-editor-thumbnail-heading">
+              <div>
+                <h3>Thumbnail image</h3>
+                <p>Choose an image to represent this resource.</p>
+              </div>
+              {thumbnailUploaded && (
+                <span className="resource-thumbnail-status">
+                  <span aria-hidden="true">✓</span> Uploaded
+                </span>
+              )}
+            </div>
+
+            {thumbnailPreview ? (
+              <div className="resource-thumbnail-preview-card">
+                <img
+                  src={thumbnailPreview}
+                  alt="Resource thumbnail preview"
+                  className="resource-editor-thumbnail-preview"
+                  onError={() => {
+                    setThumbnailPreviewError(
+                      'The preview image could not be loaded. Check Storage read permissions and the image path.'
+                    )
+                  }}
+                />
+                <div className="resource-thumbnail-preview-overlay">
+                  <span>{thumbnailFile?.name ?? 'Current thumbnail'}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="resource-thumbnail-empty">
+                <span className="resource-thumbnail-image-icon" aria-hidden="true">
+                  ▧
+                </span>
+                <strong>No thumbnail selected</strong>
+                <span>Your image preview will appear here.</span>
+              </div>
+            )}
+
+            <div className="resource-thumbnail-controls">
+              <label
+                htmlFor="resource-thumbnail"
+                className={`resource-thumbnail-choose ${
+                  isReadOnly || saving || working || uploadingThumbnail || isNew
+                    ? 'is-disabled'
+                    : ''
+                }`}
+              >
+                <input
+                  id="resource-thumbnail"
+                  className="resource-thumbnail-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={event => {
+                    const file = event.target.files?.[0] ?? null
+                    setThumbnailFile(file)
+                    setThumbnailUploaded(false)
+                    setThumbnailPreviewError('')
+                    if (file) setError('')
+                  }}
+                  disabled={
+                    isReadOnly ||
+                    saving ||
+                    working ||
+                    uploadingThumbnail ||
+                    isNew
+                  }
+                />
+                {thumbnailFile ? 'Choose another image' : 'Choose image'}
+              </label>
+
+              {!isNew && isDraft && (
+                <button
+                  type="button"
+                  className="resource-thumbnail-upload"
+                  onClick={() => void handleThumbnailUpload()}
+                  disabled={
+                    !thumbnailFile ||
+                    thumbnailUploaded ||
+                    uploadingThumbnail ||
+                    saving ||
+                    working
+                  }
+                >
+                  {uploadingThumbnail
+                    ? 'Uploading...'
+                    : thumbnailUploaded
+                      ? 'Uploaded'
+                      : 'Upload image'}
+                </button>
+              )}
+            </div>
+
+            <p className="resource-editor-hint">
+              JPG, PNG, or WebP · Maximum 5 MB.
+              {!isNew && isDraft
+                ? ' Upload the image, then click Save Draft to store its path.'
+                : ' Create the resource draft first to enable image upload.'}
+            </p>
+
+            {thumbnailPreviewError && (
+              <p className="resource-editor-error" role="alert">
+                {thumbnailPreviewError}
+              </p>
+            )}
+
+            {thumbnailPath && (
+              <p className="resource-editor-hint">
+                Storage path: {thumbnailPath}
+              </p>
+            )}
+          </div>
         </section>
 
         {!isNew && detail && (
