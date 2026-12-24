@@ -265,3 +265,48 @@ export async function archiveAdminResource(
 
   throwIfError(error)
 }
+
+// ---------------------------------------------
+// Resource thumbnail upload
+// ---------------------------------------------
+
+export async function uploadResourceThumbnail(
+  file: File,
+  resourceId: string,
+  versionId: string,
+): Promise<string> {
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+  ]
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Please upload a JPG, PNG, or WebP image.')
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Thumbnail must be smaller than 5 MB.')
+  }
+
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'webp'
+
+  const filePath =
+    `thumbnails/${resourceId}/${versionId}.${extension}`
+
+  const { data, error } = await supabase.storage
+    .from('resource-images')
+    .upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true,
+      contentType: file.type,
+    })
+
+  throwIfError(error)
+
+if (!data) {
+  throw new Error('Thumbnail upload failed.')
+}
+
+return data.path
+}

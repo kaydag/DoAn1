@@ -71,6 +71,7 @@ export type QuestionImage = {
   id: number
   questionId: number
   storagePath: string
+  imageUrl: string
   altText: string | null
   displayOrder: number
 }
@@ -191,7 +192,6 @@ async function getQuizTopicMap(
 
   const result = new Map<number, QuizTopic | null>()
 
-  // Standalone quizzes have no lesson and therefore no topic.
   quizzes.forEach(quiz => {
     result.set(quiz.id, null)
   })
@@ -291,6 +291,30 @@ async function loadQuizVersion(row: any): Promise<QuizVersion> {
     imageRows = imagesResult.data ?? []
   }
 
+  // Generate signed URLs for private question images.
+  const imagesWithUrls = await Promise.all(
+    imageRows.map(async image => {
+      const { data, error } = await supabase.storage
+        .from('quiz-images')
+        .createSignedUrl(image.storage_path, 3600)
+
+      throwIfError(error)
+
+      if (!data?.signedUrl) {
+        throw new Error('Unable to load a quiz question image.')
+      }
+
+      return {
+        id: image.id,
+        questionId: image.question_id,
+        storagePath: image.storage_path,
+        imageUrl: data.signedUrl,
+        altText: image.alt_text,
+        displayOrder: image.display_order,
+      }
+    })
+  )
+
   return {
     id: row.id,
     quizId: row.quiz_id,
@@ -320,15 +344,9 @@ async function loadQuizVersion(row: any): Promise<QuizVersion> {
           displayOrder: option.display_order,
         })),
 
-      images: imageRows
-        .filter(image => image.question_id === question.id)
-        .map(image => ({
-          id: image.id,
-          questionId: image.question_id,
-          storagePath: image.storage_path,
-          altText: image.alt_text,
-          displayOrder: image.display_order,
-        })),
+      images: imagesWithUrls.filter(
+        image => image.questionId === question.id
+      ),
     })),
   }
 }
