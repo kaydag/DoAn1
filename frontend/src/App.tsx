@@ -29,7 +29,6 @@ import StudentLearningMap from './pages/StudentLearningMap'
 import StudentLessonPage from './pages/student/StudentLessonPage'
 import Suggestions from './pages/Suggestions'
 import Leaderboard from './pages/Leaderboard'
-import Profile from './pages/Profile'
 
 import AdminDashboard from './pages/AdminDashboard'
 import Accounts from './pages/Accounts'
@@ -56,7 +55,7 @@ export default function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
-          <Route path="/reset-password" element={<Login key="reset" recovery="reset" />} />
+          <Route path="/reset-password" element={<Login key="reset" />} />
           <Route path="/register" element={<Login />} />
           <Route path="/" element={<HomePage />} />
           <Route path="/scan" element={<ScanPage />} />
@@ -123,7 +122,7 @@ export default function App() {
               
 
               {/* Existing scanner */}
-              <Route path="/scanner" element={<Home />} />
+             {/* add an actual scanner component */}
             </Route>
           </Route>
 

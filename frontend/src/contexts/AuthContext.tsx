@@ -14,8 +14,6 @@ import {
 } from '../services/studentService'
 
 type AuthState = {
-  updateDisplayName: (name: string) => void
-  recoveryActive: boolean
   session: Session | null
   profile: StudentProfile | null
   role: string | null
@@ -24,8 +22,6 @@ type AuthState = {
 }
 
 const AuthContext = createContext<AuthState>({
-  updateDisplayName: () => {},
-  recoveryActive: false,
   session: null,
   profile: null,
   role: null,
@@ -36,7 +32,6 @@ const AuthContext = createContext<AuthState>({
 const PROFILE_CHECK_INTERVAL = 15_000
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [recoveryUser, setRecoveryUser] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<StudentProfile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -49,7 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const updatedProfile = await getStudentProfile(session.user.id)
     setProfile(updatedProfile)
-
     return updatedProfile
   }
 
@@ -73,9 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      if (active && showLoading) {
-        setLoading(true)
-      }
+      if (active && showLoading) setLoading(true)
 
       try {
         const studentProfile = await getStudentProfile(
@@ -124,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void initializeAuth()
 
     const { data } = supabase.auth.onAuthStateChange(
-      (event, newSession) => {
+      (_event, newSession) => {
         if (!active) return
 
         latestSession = newSession
@@ -132,19 +124,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(true)
 
         authTimeout = setTimeout(() => {
-          if (active) {
-            void loadProfile(newSession)
-          }
+          if (active) void loadProfile(newSession)
         }, 0)
       },
     )
 
     window.addEventListener('focus', refreshCurrentProfile)
-
-    document.addEventListener(
-      'visibilitychange',
-      refreshCurrentProfile,
-    )
+    document.addEventListener('visibilitychange', refreshCurrentProfile)
 
     const intervalId = window.setInterval(
       refreshCurrentProfile,
@@ -155,9 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false
       requestId++
 
-      if (authTimeout) {
-        clearTimeout(authTimeout)
-      }
+      if (authTimeout) clearTimeout(authTimeout)
 
       window.clearInterval(intervalId)
       window.removeEventListener('focus', refreshCurrentProfile)
@@ -173,8 +157,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        updateDisplayName: name => setProfile(current => current ? { ...current, display_name: name } : null),
-        recoveryActive: !!session && session.user.id === recoveryUser,
         session,
         profile,
         role: profile?.role ?? null,
@@ -187,5 +169,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext)
