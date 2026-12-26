@@ -1,9 +1,9 @@
-import { FramedPhoto } from '../PhotoEditor'
 
+import { FramedPhoto } from '../PhotoEditor'
 import { useProfileDetails } from '../useProfileDetails'
-import { useState } from 'react'
-import { isProfileComplete, profileNames } from '../../services/profileService'
-import { Navigate, NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
+import { type ReactNode, useState } from 'react'
+import { profileNames } from '../../services/profileService'
+import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabase'
 import '../../styles/StudentLayout.css'
@@ -20,13 +20,24 @@ const navigationItems = [
   { label: 'Suggestions', path: '/suggestions', icon: '▱', end: false },
 ]
 
-export default function StudentLayout() {
+export default function StudentLayout({ children }: { children?: ReactNode }) {
   const { session } = useAuth()
-  return session ? <StudentWorkspace key={session.user.id} userId={session.user.id} /> : null
+
+  return session
+    ? <StudentWorkspace key={session.user.id} userId={session.user.id}>
+        {children}
+      </StudentWorkspace>
+    : null
 }
 
-function StudentWorkspace({ userId }: { userId: string }) {
-  const { profile, role } = useAuth()
+function StudentWorkspace({
+  userId,
+  children,
+}: {
+  userId: string
+  children?: ReactNode
+})  {
+  const { profile } = useAuth()
   const personal = useProfileDetails(userId)
   const location = useLocation()
   const navigate = useNavigate()
@@ -35,13 +46,25 @@ function StudentWorkspace({ userId }: { userId: string }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
-  const displayName = personal.details?.display_name.trim() || profile?.display_name?.trim() || 'Learner'
+  const displayName =
+    personal.details?.display_name.trim() ||
+    profile?.display_name?.trim() ||
+    'Learner'
+
   const points = (profile?.total_points ?? 0).toLocaleString()
 
   const { first, last } = profileNames(personal.details, displayName)
-  const initials = (last.charAt(0) + first.charAt(0)).toUpperCase() || 'S'
+  const initials =
+    (last.charAt(0) + first.charAt(0)).toUpperCase() || 'S'
 
-  const avatarContent = personal.avatar ? <FramedPhoto kind="avatar" src={personal.avatar} crop={personal.details?.avatar_crop} alt="" /> : initials
+  const avatarContent = personal.avatar
+    ? <FramedPhoto
+        kind="avatar"
+        src={personal.avatar}
+        crop={personal.details?.avatar_crop}
+        alt=""
+      />
+    : initials
 
   const currentPage =
     navigationItems.find((item) =>
@@ -69,28 +92,6 @@ function StudentWorkspace({ userId }: { userId: string }) {
     navigate('/login', { replace: true })
   }
 
-  if (role !== 'admin' && (personal.status !== 'ready' || !isProfileComplete(personal.details))) {
-    if (personal.status === 'ready' && location.pathname !== '/profile') {
-      return <Navigate to="/profile" replace />
-    }
-    return (
-      <div className="profile-setup">
-        <header>
-          <strong>Green Habit</strong>
-          <button type="button" onClick={handleLogout} disabled={loggingOut}>Log out</button>
-        </header>
-        {logoutError && <p role="alert">{logoutError}</p>}
-        {personal.status === 'loading' ? <p role="status">Loading your profile…</p> :
-          personal.status === 'error' ? (
-            <section>
-              <p role="alert">We couldn’t load your profile. Please try again.</p>
-              <button type="button" onClick={personal.retry}>Try again</button>
-            </section>
-          ) : <Outlet context={{ ...personal, setup: true }} />}
-      </div>
-    )
-  }
-
   return (
     <div className="student-layout">
       <aside className="student-sidebar">
@@ -108,6 +109,7 @@ function StudentWorkspace({ userId }: { userId: string }) {
           {navigationItems.map((item) => (
             <NavLink
               key={item.path}
+              state={item.path === '/scan' ? { embedded: true } : undefined}
               to={item.path}
               end={item.end}
               className={({ isActive }) =>
@@ -171,7 +173,16 @@ function StudentWorkspace({ userId }: { userId: string }) {
         </header>
 
         <div className="student-page-content">
-          <Outlet context={{ ...personal, displayName, firstName: first, avatarContent }} />
+          {children ?? (
+            <Outlet
+              context={{
+                ...personal,
+                displayName,
+                firstName: first,
+                avatarContent,
+              }}
+            />
+          )}
         </div>
       </div>
 
