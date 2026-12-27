@@ -1,5 +1,7 @@
 
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
+import { useAuth } from './contexts/AuthContext'
 
 import ProtectedRoute from './components/ProtectedRoute'
 import StudentLayout from './components/student/StudentLayout'
@@ -58,8 +60,8 @@ export default function App() {
           <Route path="/reset-password" element={<Login key="reset" />} />
           <Route path="/register" element={<Login />} />
           <Route path="/" element={<HomePage />} />
-          <Route path="/scan" element={<ScanPage />} />
-          <Route path="/scan/products/:id" element={<ScanResultPage />} />
+          <Route path="/scan" element={<ScanPageRoute />} />
+          <Route path="/scan/products/:id" element={<ScanResultPageRoute />} />
           <Route path="/scanner" element={<Navigate to="/scan" replace />} />
 
           {/* Protected student routes */}
@@ -185,5 +187,40 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+  )
+}
+
+function useEmbeddedScan() {
+  const location = useLocation()
+  const { session } = useAuth()
+
+  const requested = (
+    location.state as { embedded?: boolean } | null
+  )?.embedded
+
+  return Boolean(requested && session)
+}
+
+function ScanPageRoute() {
+  const embedded = useEmbeddedScan()
+
+  return embedded ? (
+    <StudentLayout>
+      <ScanPage embedded />
+    </StudentLayout>
+  ) : (
+    <ScanPage />
+  )
+}
+
+function ScanResultPageRoute() {
+  const embedded = useEmbeddedScan()
+
+  return embedded ? (
+    <StudentLayout>
+      <ScanResultPage embedded />
+    </StudentLayout>
+  ) : (
+    <ScanResultPage />
   )
 }

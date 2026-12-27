@@ -16,8 +16,13 @@ const WAKE_NOTICE_DELAY_MS = 3000
 
 type LastScan = { barcode: string; method: ScanMethod }
 
-// Trang quét công khai: khách và người đã đăng nhập đều dùng được
-export default function ScanPage({ children }: { children?: ReactNode }) {
+type ScanPageProps = {
+  children?: ReactNode
+  embedded?: boolean
+}
+
+export default function ScanPage({ children, embedded = false }: ScanPageProps) {
+
   const resultPanel = useRef<HTMLElement>(null)
   const hasResult = Boolean(children)
   const navigate = useNavigate()
@@ -60,7 +65,9 @@ export default function ScanPage({ children }: { children?: ReactNode }) {
     setError(null)
     try {
       const result = await scanBarcode(barcode, method)
-      navigate(`/scan/products/${result.product.id}`, { state: { result } })
+      navigate(`/scan/products/${result.product.id}`, {
+  state: { result, embedded },
+})
     } catch (err) {
       setError({ kind: scanErrorKind(err instanceof ApiError ? err.code : undefined), last: { barcode, method } })
     } finally {
@@ -76,7 +83,7 @@ export default function ScanPage({ children }: { children?: ReactNode }) {
 
   return (
     <div className="scan-page" lang="en">
-      <PublicHeader />
+      {!embedded && <PublicHeader />}
       <main className="scan-main scan-workspace">
         <section className="scan-controls">
           <h1 className="scan-title">Product scanner</h1>

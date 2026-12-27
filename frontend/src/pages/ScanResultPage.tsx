@@ -14,12 +14,21 @@ type LoadState =
   | { status: 'ready'; view: ProductView }
 
 // Kết quả quét. Sau khi quét: dữ liệu nằm trong location.state; mở trực tiếp: tải bằng GET
-export default function ScanResultPage() {
+export default function ScanResultPage({
+  embedded = false,
+}: {
+  embedded?: boolean
+}) {
   const { key } = useLocation()
-  return <ScanPage key={key}><ResultContent /></ScanPage>
+
+  return (
+    <ScanPage key={key} embedded={embedded}>
+      <ResultContent embedded={embedded} />
+    </ScanPage>
+  )
 }
 
-function ResultContent() {
+function ResultContent({ embedded }: { embedded: boolean }) {
   const { id } = useParams()
   const location = useLocation()
   const fromScan = (location.state as { result?: ScanResult } | null)?.result
@@ -59,7 +68,7 @@ function ResultContent() {
               Try again
             </button>
           )}
-          <Link to="/scan" className="scan-button scan-button-secondary">Scan another product</Link>
+          <Link to="/scan"  state={{ embedded }}  className="scan-button scan-button-secondary">Scan another product</Link>
         </section>
       )}
 
@@ -84,7 +93,7 @@ function ResultContent() {
 
           {fromScan && <SavedNotice saved={fromScan.saved} loggedIn={Boolean(session)} />}
 
-          <Link to="/scan" className="scan-button">Scan another product</Link>
+          <Link to="/scan" state={{ embedded }} className="scan-button">Scan another product</Link>
         </>
       )}
     </>
