@@ -48,6 +48,5 @@ it('NT05: a recovery session stays on reset until the password is saved, then lo
   expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ password: 'Example!' })
   expect(screen.queryByText('Dashboard')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('link', { name: 'Continue' }))
-  fireEvent.click(await screen.findByRole('link', { name: 'Reopen reset' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('expired')
+  expect(await screen.findByText('Dashboard')).toBeInTheDocument()
 })

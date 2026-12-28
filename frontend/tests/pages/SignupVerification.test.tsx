@@ -19,6 +19,9 @@ afterEach(() => vi.useRealTimers())
 
 function start(route = '/register', password = route === '/register' ? 'Example!' : 'example-password', confirmation = password) {
   render(<MemoryRouter initialEntries={[route]}><Login /></MemoryRouter>)
+  if (route === '/register') {
+    fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Green User' } })
+  }
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
   if (route === '/register') {
@@ -31,7 +34,11 @@ it('uses signup, accepts a pasted code with leading zero and verifies the same e
   auth.verifyOtp.mockResolvedValue({ error: null })
   start()
   const field = await screen.findByLabelText('Verification code')
-  expect(auth.signUp).toHaveBeenCalledWith({ email, password: 'Example!' })
+  expect(auth.signUp).toHaveBeenCalledWith({
+    email,
+    password: 'Example!',
+    options: { data: { display_name: 'Green User' } },
+  })
   expect(screen.getByText('Resend code in 60s')).toBeDisabled()
   const verify = screen.getByText('Verify account')
   expect(verify).toBeDisabled()

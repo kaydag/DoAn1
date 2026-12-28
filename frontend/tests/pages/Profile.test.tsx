@@ -66,6 +66,8 @@ function show(path = '/profile') {
 }
 
 function credentials() {
+  const displayName = screen.queryByLabelText('Display name')
+  if (displayName) fireEvent.change(displayName, { target: { value: 'Lee Casey' } })
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: session.user.email } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Example!' } })
 }
@@ -84,7 +86,7 @@ it('opens the profile after registration verification', async () => {
   fireEvent.click(screen.getByText(/Create account/))
   fireEvent.change(await screen.findByLabelText('Verification code'), { target: { value: '012345' } })
   fireEvent.click(screen.getByText('Verify account'))
-  expect(await screen.findByText('Welcome to Green Habit')).toBeInTheDocument()
+  expect(await screen.findByRole('navigation', { name: 'Student navigation' })).toBeInTheDocument()
 })
 
 it('keeps normal login on the dashboard', async () => {
