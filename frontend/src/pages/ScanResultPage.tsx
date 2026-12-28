@@ -23,12 +23,12 @@ export default function ScanResultPage({
 
   return (
     <ScanPage key={key} embedded={embedded}>
-      <ResultContent embedded={embedded} />
+      <ResultContent />
     </ScanPage>
   )
 }
 
-function ResultContent({ embedded }: { embedded: boolean }) {
+function ResultContent() {
   const { id } = useParams()
   const location = useLocation()
   const fromScan = (location.state as { result?: ScanResult } | null)?.result
@@ -68,7 +68,7 @@ function ResultContent({ embedded }: { embedded: boolean }) {
               Try again
             </button>
           )}
-          <Link to="/scan"  state={{ embedded }}  className="scan-button scan-button-secondary">Scan another product</Link>
+          <Link to="/scan"   className="scan-button scan-button-secondary">Scan another product</Link>
         </section>
       )}
 
@@ -93,7 +93,7 @@ function ResultContent({ embedded }: { embedded: boolean }) {
 
           {fromScan && <SavedNotice saved={fromScan.saved} loggedIn={Boolean(session)} />}
 
-          <Link to="/scan" state={{ embedded }} className="scan-button">Scan another product</Link>
+          <Link to="/scan" className="scan-button">Scan another product</Link>
         </>
       )}
     </>
@@ -113,7 +113,7 @@ function ProductSummary({ view }: { view: ProductView }) {
     <section className="scan-card scan-product">
       {p.imageUrl && <img src={p.imageUrl} alt="" className="scan-product-image" />}
       <div>
-        <h1 className="scan-product-name">{p.productName}</h1>
+        <h2 className="scan-product-name">{p.productName}</h2>
         <p className="scan-muted">{[p.brand, p.size].filter(Boolean).join(' · ')}</p>
         {!p.verified && <span className="scan-tag">Unverified data</span>}
       </div>

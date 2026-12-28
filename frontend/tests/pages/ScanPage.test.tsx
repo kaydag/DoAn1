@@ -17,6 +17,8 @@ vi.mock('../../src/services/scanService', () => ({
 }))
 vi.mock('../../src/contexts/AuthContext', () => ({
   useAuth: () => ({ session, loading: false }),
+}))
+vi.mock('../../src/contexts/AuthProvider', () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
 vi.mock('../../src/lib/supabase', () => ({ supabase: {} }))

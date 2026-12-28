@@ -1,6 +1,5 @@
 
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { useLocation } from 'react-router-dom'
 import { useAuth } from './contexts/AuthContext'
 
 import ProtectedRoute from './components/ProtectedRoute'
@@ -8,7 +7,7 @@ import StudentLayout from './components/student/StudentLayout'
 import AdminRoute from './components/AdminRoute'
 import AdminLayout from './components/admin/AdminLayout'
 
-import { AuthProvider } from './contexts/AuthContext'
+import { AuthProvider } from './contexts/AuthProvider'
 
 import ScanPage from './pages/ScanPage'
 import ScanResultPage from './pages/ScanResultPage'
@@ -47,9 +46,6 @@ import GreenActionManagement from './pages/admin/GreenActionManagement'
 import GreenActionEditor from './pages/admin/GreenActionEditor'
 import SuggestionManagement from './pages/admin/SuggestionManagement'
 
-// Temporary page until the real page is implemented.
-
-
 export default function App() {
   return (
     <AuthProvider>
@@ -57,11 +53,11 @@ export default function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
-          <Route path="/reset-password" element={<Login key="reset" />} />
+          <Route path="/reset-password" element={<Login key="reset" recovery="reset" />} />
           <Route path="/register" element={<Login />} />
-          <Route path="/" element={<HomePage />} />
-          <Route path="/scan" element={<ScanPageRoute />} />
-          <Route path="/scan/products/:id" element={<ScanResultPageRoute />} />
+          <Route path="/" element={<HomeRoute />} />
+          <Route path="/scan" element={<ScanRoute />} />
+          <Route path="/scan/products/:id" element={<ScanRoute result />} />
           <Route path="/scanner" element={<Navigate to="/scan" replace />} />
 
           {/* Protected student routes */}
@@ -190,37 +186,22 @@ export default function App() {
   )
 }
 
-function useEmbeddedScan() {
-  const location = useLocation()
-  const { session } = useAuth()
-
-  const requested = (
-    location.state as { embedded?: boolean } | null
-  )?.embedded
-
-  return Boolean(requested && session)
+// Supabase may send recovery links to the configured site root.
+function HomeRoute() {
+  const { recoveryActive } = useAuth()
+  return recoveryActive ? <Navigate to="/reset-password" replace /> : <HomePage />
 }
 
-function ScanPageRoute() {
-  const embedded = useEmbeddedScan()
+function ScanRoute({ result = false }: { result?: boolean }) {
+  const { session, loading, role } = useAuth()
+  if (loading && !session) return <p role="status">Loading scanner…</p>
 
-  return embedded ? (
+  const Page = result ? ScanResultPage : ScanPage
+  return session && role !== 'admin' ? (
     <StudentLayout>
-      <ScanPage embedded />
+      <Page embedded />
     </StudentLayout>
   ) : (
-    <ScanPage />
-  )
-}
-
-function ScanResultPageRoute() {
-  const embedded = useEmbeddedScan()
-
-  return embedded ? (
-    <StudentLayout>
-      <ScanResultPage embedded />
-    </StudentLayout>
-  ) : (
-    <ScanResultPage />
+    <Page />
   )
 }

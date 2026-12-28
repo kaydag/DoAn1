@@ -109,7 +109,6 @@ function StudentWorkspace({
           {navigationItems.map((item) => (
             <NavLink
               key={item.path}
-              state={item.path === '/scan' ? { embedded: true } : undefined}
               to={item.path}
               end={item.end}
               className={({ isActive }) =>

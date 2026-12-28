@@ -3,7 +3,6 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
-import SignupVerification from "../components/SignupVerification";
 import ForgotPassword from "./ForgotPassword";
 import "./Login.css";
 
@@ -170,8 +169,8 @@ const styles = {
   },
 };
 
-export default function Login() {
-  const { session, role, loading: authLoading } = useAuth();
+export default function Login({ recovery }: { recovery?: "reset" }) {
+  const { session, role, recoveryActive, loading: authLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -185,13 +184,16 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [verificationStep, setVerificationStep] = useState(false);
 
-  const [pending, setPending] = useState<{ email: string; sent: boolean } | null>(null);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [updated, setUpdated] = useState(false);
 
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
-    location.pathname === "/register" ? "signup" : "login"
+    recovery || location.pathname === "/reset-password" ? "reset" :
+      location.pathname === "/register" ? "signup" : "login"
   );
 
-  if (session && !authLoading) {
+  if (session && !authLoading && mode !== "forgot" && mode !== "reset") {
+    if (recoveryActive) return <Navigate to="/reset-password" replace />;
     return (
       <Navigate
         to={role === "admin" ? "/admin" : "/dashboard"}
@@ -313,28 +315,41 @@ export default function Login() {
     }
   }
 
-  async function handleForgotPassword() {
+  function handleForgotPassword() {
+    setPassword("");
+    setShowPassword(false);
     setError(null);
     setSuccess(null);
+    setMode("forgot");
+  }
 
-    if (!email.trim()) {
-      setError("Enter your email first.");
+  async function updatePassword(event: FormEvent) {
+    event.preventDefault();
+    if (loading || !session || !recoveryActive || updated) return;
+    if (passwordRequirements(password).some(rule => !rule.met)) {
+      setError("Please meet all password requirements.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
       return;
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      email.trim(),
-      {
-        redirectTo: `${window.location.origin}/reset-password`,
+    setError(null);
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setError(error.message);
+        return;
       }
-    );
-
-    if (error) {
-      setError(error.message);
-    } else {
-      setSuccess(
-        "If an account exists for this email, a reset link will be sent."
-      );
+      setPassword("");
+      setConfirmPassword("");
+      setUpdated(true);
+    } catch {
+      setError("Could not update your password. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -378,7 +393,56 @@ export default function Login() {
             ← &nbsp;Back to Home
           </Link>
 
-          {verificationStep ? (
+          {mode === "forgot" ? (
+            <ForgotPassword
+              email={email}
+              onEmailChange={setEmail}
+              onBack={() => setMode("login")}
+              onRecovered={() => setMode("reset")}
+            />
+          ) : mode === "reset" ? (
+            <div className="recovery-panel">
+              {updated ? (
+                <>
+                  <h2 role="status">Password updated</h2>
+                  <Link className="register" to="/login" replace>Continue</Link>
+                </>
+              ) : authLoading || loading ? (
+                <p role="status">{loading ? "Updating password…" : "Checking your session…"}</p>
+              ) : !session || !recoveryActive ? (
+                <>
+                  <p role="alert">This reset link is invalid or expired.</p>
+                  <button type="button" onClick={handleForgotPassword}>Request a new code</button>
+                </>
+              ) : (
+                <>
+                  <h2>Choose a new password</h2>
+                  <form className="login-form" onSubmit={updatePassword}>
+                    <label>
+                      New password
+                      <input type="password" autoComplete="new-password" required
+                        value={password} onChange={e => { setPassword(e.target.value); setError(null); }} />
+                    </label>
+                    <ul className="password-rules">
+                      {passwordRequirements(password).map(rule => (
+                        <li key={rule.label} className={rule.met ? "met" : ""}>
+                          <span className="password-check">{rule.met ? "✓" : "○"}</span>
+                          {rule.label}
+                        </li>
+                      ))}
+                    </ul>
+                    <label>
+                      Confirm password
+                      <input type="password" autoComplete="new-password" required
+                        value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setError(null); }} />
+                    </label>
+                    {error && <p role="alert" className="login-error">{error}</p>}
+                    <button type="submit" className="register">Update password</button>
+                  </form>
+                </>
+              )}
+            </div>
+          ) : verificationStep ? (
             <>
               <h2 style={{ ...styles.heading, marginTop: "26px" }}>
                 Check your email.

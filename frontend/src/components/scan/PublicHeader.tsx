@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
 
-// Header for the public scanner
 export default function PublicHeader() {
+  const { session, role } = useAuth()
+  const dashboard = role === 'admin' ? '/admin' : '/dashboard'
   return (
     <header className="scan-header">
       <Link to="/" className="scan-brand">
         <span aria-hidden="true">🌱</span> Green Habit
       </Link>
 
-      <Link to="/" className="scan-header-link">
-        Back to home
+      <Link to={session ? dashboard : '/login'} className="scan-header-link">
+        {session ? 'Back to dashboard' : 'Sign in'}
       </Link>
     </header>
   )

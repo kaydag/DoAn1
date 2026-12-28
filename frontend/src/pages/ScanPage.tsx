@@ -7,7 +7,7 @@ import PublicHeader from '../components/scan/PublicHeader'
 import ScanErrorPanel from '../components/scan/ScanErrorPanel'
 import { BarcodeInputTabs, ScanMethodTabs, type BarcodeInput } from '../components/scan/ScanMethodTabs'
 import { useAuth } from '../contexts/AuthContext'
-import { scanErrorKind, type ScanErrorKind } from '../lib/greenScoreDisplay'
+import { gradeColor, scanErrorKind, type ScanErrorKind } from '../lib/greenScoreDisplay'
 import { ApiError } from '../services/api'
 import { scanBarcode, wakeBackend, type ScanMethod } from '../services/scanService'
 import '../styles/Scan.css'
@@ -66,8 +66,8 @@ export default function ScanPage({ children, embedded = false }: ScanPageProps) 
     try {
       const result = await scanBarcode(barcode, method)
       navigate(`/scan/products/${result.product.id}`, {
-  state: { result, embedded },
-})
+        state: { result },
+      })
     } catch (err) {
       setError({ kind: scanErrorKind(err instanceof ApiError ? err.code : undefined), last: { barcode, method } })
     } finally {
@@ -84,54 +84,65 @@ export default function ScanPage({ children, embedded = false }: ScanPageProps) 
   return (
     <div className="scan-page" lang="en">
       {!embedded && <PublicHeader />}
-      <main className="scan-main scan-workspace">
-        <section className="scan-controls">
+      <main className="scan-main">
+        <div className="scan-heading">
+          <span>SHOP GREENER</span>
           <h1 className="scan-title">Product scanner</h1>
-          <p className="scan-muted">Scan a barcode to see product details and the Green Score.</p>
-          {waking && <p className="scan-notice">Starting the server, please wait…</p>}
+          <p>Scan a barcode to see product details and the Green Score.</p>
+        </div>
+        <div className="scan-workspace">
+          <section className="scan-controls" aria-label="Scan a product">
+            {waking && <p className="scan-notice">Starting the server, please wait…</p>}
 
-          <ScanMethodTabs />
-          <BarcodeInputTabs value={input} onChange={setInput} cameraAvailable={cameraAvailable} />
-          {!cameraAvailable && (
-            <p className="scan-notice">Camera unavailable. Upload a barcode image or enter the number instead.</p>
-          )}
+            <ScanMethodTabs />
+            <BarcodeInputTabs value={input} onChange={setInput} cameraAvailable={cameraAvailable} />
+            {!cameraAvailable && (
+              <p className="scan-notice">Camera unavailable. Upload a barcode image or enter the number instead.</p>
+            )}
 
-          {error && (
-            <ScanErrorPanel
-              kind={error.kind}
-              barcode={error.last.barcode}
-              isLoggedIn={Boolean(session)}
-              onRetry={() =>
-                error.kind === 'invalid' ? setError(null) : handleBarcode(error.last.barcode, error.last.method)
-              }
-              onManual={() => {
-                setError(null)
-                setInput('manual')
-              }}
-            />
-          )}
-          {submitting && <p className="scan-notice" role="status">Looking up product…</p>}
+            {error && (
+              <ScanErrorPanel
+                kind={error.kind}
+                barcode={error.last.barcode}
+                isLoggedIn={Boolean(session)}
+                onRetry={() =>
+                  error.kind === 'invalid' ? setError(null) : handleBarcode(error.last.barcode, error.last.method)
+                }
+                onManual={() => {
+                  setError(null)
+                  setInput('manual')
+                }}
+              />
+            )}
+            {submitting && <p className="scan-notice" role="status">Looking up product…</p>}
 
-          {input === 'camera' && cameraAvailable && (
-            <CameraScanner onSubmit={handleBarcode} onUnavailable={handleCameraUnavailable} paused={submitting} />
-          )}
-          {input === 'upload' && <BarcodeImageUpload onSubmit={handleBarcode} disabled={submitting} />}
-          {input === 'manual' && <ManualBarcodeInput onSubmit={handleBarcode} disabled={submitting} />}
-        </section>
-        <section ref={resultPanel} tabIndex={-1} aria-label="Scan results" className="scan-results">
-          {children ?? (
-            <div className="scan-placeholder">
-              <svg viewBox="0 0 120 88" width="120" aria-hidden="true" fill="none" stroke="currentColor">
-                <path strokeWidth="3" strokeLinecap="round" d="M8 26V10H24M96 10H112V26M8 62V78H24M96 78H112V62" />
-                <path strokeWidth="4" d="M24 24V64M36 24V64M42 24V64M56 24V64M69 24V64M80 24V64M86 24V64M96 24V64" />
-                <path strokeWidth="2" d="M30 24V64M50 24V64M62 24V64M74 24V64" />
-                <path stroke="#88bc56" strokeWidth="3" d="M2 44H118" />
-              </svg>
-              <h2>Scan results</h2>
-              <p className="scan-muted">Scan or enter a barcode to see product details and the Green Score here.</p>
-            </div>
-          )}
-        </section>
+            {input === 'camera' && cameraAvailable && (
+              <CameraScanner onSubmit={handleBarcode} onUnavailable={handleCameraUnavailable} paused={submitting} />
+            )}
+            {input === 'upload' && <BarcodeImageUpload onSubmit={handleBarcode} disabled={submitting} />}
+            {input === 'manual' && <ManualBarcodeInput onSubmit={handleBarcode} disabled={submitting} />}
+          </section>
+          <section ref={resultPanel} tabIndex={-1} aria-label="Scan results" className="scan-results">
+            {children ?? (
+              <div className="scan-placeholder">
+                <svg viewBox="0 0 64 64" width="58" aria-hidden="true" fill="none" stroke="currentColor">
+                  <path strokeWidth="3" strokeLinecap="round" d="M6 19V8H17M47 8H58V19M6 45V56H17M47 56H58V45" />
+                  <path strokeWidth="4" d="M16 18V46M24 18V46M29 18V46M40 18V46M48 18V46" />
+                  <path strokeWidth="2" d="M34 18V46M44 18V46" />
+                  <path stroke="#81b453" strokeWidth="3" d="M3 32H61" />
+                </svg>
+                <h2>Scan results</h2>
+                <p className="scan-muted">Your product will appear here. When a score is available, you’ll also see how it was calculated.</p>
+                <div className="scan-scale" aria-label="Green Score grades from highest to lowest">
+                  {(['A+', 'A', 'B', 'C', 'D', 'E', 'F'] as const).map(grade => (
+                    <span key={grade} style={{ borderColor: gradeColor(grade) }}>{grade}</span>
+                  ))}
+                </div>
+                <small>A+ is the highest Green Score grade.</small>
+              </div>
+            )}
+          </section>
+        </div>
       </main>
     </div>
   )
