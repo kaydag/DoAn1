@@ -1,6 +1,6 @@
 import cors from 'cors'
 import express from 'express'
-import helmet from 'helmet'
+import { default as helmet } from 'helmet'
 import morgan from 'morgan'
 import { config } from './config.js'
 import { errorHandler, notFoundHandler } from './errors.js'
